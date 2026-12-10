@@ -1,6 +1,7 @@
 CompileFlags:
-  Add:
-    - -std=c++23
-    - -Wall
-    - -Wextra
-    - -Iglad-build/include
+  CompilationDatabase: build
+---
+If:
+  PathMatch: .*sim/.*\.h$
+CompileFlags:
+  Add: [-xc++, -std=c++23, -I.]
