@@ -58,3 +58,44 @@ Notes:
 
 - Chest, hair, and skirts all use the same chain code.
 - VRM (glTF-based anime format): VRM 1.0 stores spring-bone parameters (`stiffness`, `gravityPower`, `dragForce`, `hitRadius`) in the `VRMC_springBone` extension. Read those instead of guessing. Assimp may skip the extension, so parse the JSON yourself.
+
+## Math foundation: sim/math (before Phase 1)
+
+Folder layout:
+
+```
+bouncy/
+├── main.cpp              window and app loop (only file that joins sim/ and GL)
+├── build.sh              builds the game
+├── compile_flags.txt     editor include paths
+├── misc.md               plan notes
+├── glad-build/           existing glad files
+├── sim/                  physics engine, no GL includes
+│   └── math/
+│       ├── math_util.h   epsilon comparison, pi, degree/radian helpers
+│       ├── vec3.h
+│       ├── mat3.h
+│       └── quat.h
+├── tests/
+│   ├── check.h           CHECK macro that counts failures
+│   ├── test_vec3.cpp
+│   ├── test_mat3.cpp
+│   ├── test_quat.cpp
+│   ├── test_cross_check.cpp
+│   └── run_tests.sh      builds and runs each test file
+└── build/                test binaries (git-ignored)
+```
+
+Rules:
+
+- Header-only math: one `.h` per type, no `.cpp` yet. Include as `"sim/math/vec3.h"`.
+- `sim/` never includes glad or GLFW, so the physics runs from the terminal.
+- Tests mirror the source: `test_<name>.cpp` per header. Tests stay out of `sim/`.
+- One executable per test file, since each has its own `main()`. `run_tests.sh` compiles each with `-std=c++23 -Wall -Wextra -I.`, runs it, and fails on a nonzero exit code.
+- Add folders when a phase needs them (`integrators/`, `forces/`, `collision/`, `rigid/`). Don't create empty ones.
+- Add `-I.` to `compile_flags.txt` so the editor resolves `sim/` includes.
+- Add `build/` to `.gitignore`.
+
+
+
+
