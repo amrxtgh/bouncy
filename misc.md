@@ -1,50 +1,60 @@
-- setup glfw + glad for context/window creation and basic shader pipeline
-- set an hello triangle working
+# Bouncy: jiggle physics notes
 
-- assimp to import format and assests
+Real-time jiggle physics (hair, tails, chest, skirts) on a rigged character. C++23, GLFW + glad, GL 3.3 core.
 
-- mesh (vertices, uvs, normal) the skeletons(bone hierarchy) and skimming weight for jiggle physics
+Order: physics on primitives first, skinning second. A jiggle bug on a mesh is hard to see. A bug on a dot is obvious.
 
-- skeletal animation/ skimming
-- implement linear blend skinning(standard gpu skinning, pass bone matices to the vertex shader, each vertex has bone indices + weight)
+## Phase 0: window and triangle (done)
 
-- get the basic idle/rest pose skimmed correctly before adding dynamics - this is the hardest part than the physics
+- GLFW + glad context and window creation
+- basic shader pipeline
+- hello triangle (`main.cpp`)
 
-- the actual physics
-- mass spring damper per bone: attach virtual point mass to the top of the relevant bones, connected to the bone true position
+## Phase 1: physics on primitives
 
-- compute target posiotn from the skeletal animation 
-- applying spring fore pulling the jiggle point toward the target, plus damping, plus gravity/inertia from the parent bone velocity
+Layout:
 
-- integrate the semi-implicit euler or verlet integration
+- `sim/`: plain C++, no GL includes. Spring, verlet particle, chain, sphere collider.
+- `debug_draw`: draws points and lines from sim state.
+- `main.cpp`: GLFW window, input, fixed timestep (1/60 s accumulator).
 
-- feed that into the bones local rotation/translation before skinning 
+Milestones:
 
-- verlet based chains: treat each jiggle bones as the particle constrained by distance constraints to its parent - simpler and more stable than spring mass, used a lot in hair/cloth (jakobian's advanced character physics)
+1. **1D spring.** One point follows a mouse-controlled anchor. Damping is adjustable. Draw with `GL_POINTS`.
+2. **Verlet chain.** 10 to 20 points with distance constraints to their parent. Draw with `GL_LINE_STRIP`. This is the ponytail.
+3. **Gravity and sphere collider.** Push points out of the sphere.
+4. **3D chain.** Same code with `vec3`, anchored to a moving point.
 
-- tuning
-- parameter stiffness, damping, max angle/displacement clamp (to stop flying off) and how much of the parent bone's angular velocity gets inherited most of the feel is in clamping + damping tuning
+Notes:
 
-## plan (revised: physics on primitives before skinning)
+- Keep `sim/` pure C++ so it can be tested without a window.
 
-- why: a jiggle bug on a mesh is hard to see, a bug on a dot is obvious. skinning comes after.
+## Phase 2: assets and skinning
 
-- architecture
-  - sim/ : plain c++, no gl includes. spring, verlet particle, chain, sphere collider
-  - debug_draw : draws points/lines from sim state
-  - main.cpp : glfw window, input, fixed timestep (1/60s accumulator)
+- Assimp: import models and assets.
+- Mesh data: vertices, UVs, normals, bone indices, skin weights.
+- Skeleton: bone hierarchy (parent indices, rest transforms).
+- Linear blend skinning in the vertex shader. Pass bone matrices as uniforms. Each vertex has bone indices and weights.
+- Milestone: rest/idle pose skinned correctly. This is the hardest part, harder than the physics, so get it right before adding dynamics.
 
-- milestones
-  1. 1d spring: one point follows mouse-controlled anchor, damping tweakable, draw with GL_POINTS
-  2. verlet chain: 10-20 points, distance constraints to parent, draw with GL_LINE_STRIP (the ponytail)
-  3. gravity + sphere collider (push points out of the sphere)
-  4. 3d chain: same code with vec3, anchored to a moving point
-  5. assimp + skinning: rest pose correct against the model
-  6. attach chains to real bones: apply sim result as a rotation offset on top of the animated pose, not a replacement
+## Phase 3: physics on bones
 
-- notes
-  - keep physics in pure c++ so it can be tested without a window
-  - chest, hair, skirt all use the same chain code
-  - VRM (glTF-based anime format): VRM 1.0 stores spring-bone params (stiffness, gravityPower, dragForce, hitRadius) in the VRMC_springBone extension. read those instead of guessing. assimp may skip the extension, so parse the json yourself.
+- Per-bone jiggle, one of two approaches:
+  - **Mass-spring-damper:** a virtual point mass attached to the top of the bone, connected to the bone's true position.
+  - **Verlet chain (preferred):** each jiggle bone is a particle with a distance constraint to its parent. Simpler and more stable than spring-mass. Used a lot for hair and cloth (Thomas Jakobsen, "Advanced Character Physics").
+- Target position: computed from the skeletal animation.
+- Forces: spring pulling toward the target, damping, gravity, and inertia from the parent bone's velocity.
+- Integration: semi-implicit Euler or Verlet.
+- Output: feed the simulated result into the bone's local rotation/translation before skinning. Apply it as an offset on top of the animated pose, not as a replacement.
 
+## Tuning
 
+- Stiffness and damping.
+- Max angle/displacement clamp, so bones don't fly off.
+- How much of the parent bone's angular velocity is inherited.
+- Most of the feel comes from clamping and damping.
+
+## Notes
+
+- Chest, hair, and skirts all use the same chain code.
+- VRM (glTF-based anime format): VRM 1.0 stores spring-bone parameters (`stiffness`, `gravityPower`, `dragForce`, `hitRadius`) in the `VRMC_springBone` extension. Read those instead of guessing. Assimp may skip the extension, so parse the JSON yourself.
