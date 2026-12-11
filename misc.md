@@ -1,22 +1,71 @@
 # Bouncy: jiggle physics notes
 
-Real-time jiggle physics (hair, tails, chest, skirts) on a rigged character. C++23, GLFW + glad, GL 3.3 core.
+Real-time jiggle physics (hair, tails, chest, skirts) on a rigged character. C++23, SDL3 + glad, OpenGL 3.3 core.
 
 Order: physics on primitives first, skinning second. A jiggle bug on a mesh is hard to see. A bug on a dot is obvious.
 
+## Architecture
+
+Three parts, with one direction of dependency: `main.cpp` → `sim/` → `core/`.
+
+- `core/`: math and physics. Plain C++. Never includes SDL, glad, or any GL header. Runs and tests from the terminal.
+- `sim/`: everything that touches the screen. Owns the SDL3 window, input, OpenGL context, shaders, buffers, and draw calls. Takes data from `core/` and draws it.
+- `main.cpp`: creates the window and renderer, runs the fixed-timestep loop, and passes input from `sim/` to `core/`.
+
+Folder layout:
+
+```
+bouncy/
+├── CMakeLists.txt
+├── .clangd               editor settings (reads build/compile_commands.json)
+├── main.cpp              wires sim/ and core/ into the main loop
+├── misc.md               plan notes
+├── glad-build/           glad loader sources (generated)
+├── core/                 pure C++: math and physics, no SDL / GL / glad
+│   └── math/
+│       ├── math_utils.h
+│       ├── vec3.h
+│       ├── mat3.h
+│       └── quat.h
+├── sim/                  SDL3 window, input, OpenGL rendering
+│   ├── window.h / .cpp
+│   └── renderer.h / .cpp
+├── tests/
+│   ├── check.h           empty for now; tests use assert
+│   ├── test_vec3.cpp
+│   ├── test_mat3.cpp
+│   └── test_quat.cpp
+└── build/                CMake output (git-ignored)
+```
+
+Build and run:
+
+- Build the game: `cmake -S . -B build && cmake --build build`, then run `./build/bouncy`.
+- Build and run the tests: `cmake --build build --target tests && ctest --test-dir build --output-on-failure`.
+- Run the configure step before opening the editor, so `.clangd` can find `build/compile_commands.json`.
+
+Rules:
+
+- `core/` never includes SDL, glad, or GL. Check with `grep -rn "SDL\|glad\|GL" core/`, which should print nothing.
+- `sim/` is the only place with SDL or GL calls.
+- Header-only math for now: one `.h` per type. Include as `"core/math/vec3.h"`.
+- Tests mirror `core/`: one `test_<name>.cpp` per header, each built as its own executable and linked against `core` only.
+- Add folders when a phase needs them (`integrators/`, `forces/`, `collision/`, `rigid/`). Don't create empty ones.
+
 ## Phase 0: window and triangle (done)
 
-- GLFW + glad context and window creation
-- basic shader pipeline
-- hello triangle (`main.cpp`)
+- SDL3 window with an OpenGL 3.3 core context (`sim/window`)
+- glad loader, using `SDL_GL_GetProcAddress` (`sim/window`)
+- triangle and shader pipeline (`sim/renderer`)
+- main loop in `main.cpp`
 
 ## Phase 1: physics on primitives
 
 Layout:
 
-- `sim/`: plain C++, no GL includes. Spring, verlet particle, chain, sphere collider.
-- `debug_draw`: draws points and lines from sim state.
-- `main.cpp`: GLFW window, input, fixed timestep (1/60 s accumulator).
+- `core/`: spring, verlet particle, chain, sphere collider.
+- `sim/`: debug drawing of points and lines from `core/` state, and mouse input for the anchor.
+- `main.cpp`: fixed-timestep loop (1/60 s accumulator). Each frame: poll events, step `core/`, draw.
 
 Milestones:
 
@@ -27,25 +76,27 @@ Milestones:
 
 Notes:
 
-- Keep `sim/` pure C++ so it can be tested without a window.
+- Keep the physics in `core/`, so each milestone can be tested without a window.
+- Physics advances in fixed steps, not once per rendered frame.
 
 ## Phase 2: assets and skinning
 
-- Assimp: import models and assets.
+- Assimp: import models into plain data structures in `core/`, with no GL.
 - Mesh data: vertices, UVs, normals, bone indices, skin weights.
 - Skeleton: bone hierarchy (parent indices, rest transforms).
-- Linear blend skinning in the vertex shader. Pass bone matrices as uniforms. Each vertex has bone indices and weights.
+- `sim/`: upload the mesh to the GPU and run linear blend skinning in the vertex shader. Pass bone matrices as uniforms. Each vertex has bone indices and weights.
 - Milestone: rest/idle pose skinned correctly. This is the hardest part, harder than the physics, so get it right before adding dynamics.
 
 ## Phase 3: physics on bones
 
+- The physics lives in `core/` and works on bone transforms.
 - Per-bone jiggle, one of two approaches:
   - **Mass-spring-damper:** a virtual point mass attached to the top of the bone, connected to the bone's true position.
   - **Verlet chain (preferred):** each jiggle bone is a particle with a distance constraint to its parent. Simpler and more stable than spring-mass. Used a lot for hair and cloth (Thomas Jakobsen, "Advanced Character Physics").
 - Target position: computed from the skeletal animation.
 - Forces: spring pulling toward the target, damping, gravity, and inertia from the parent bone's velocity.
 - Integration: semi-implicit Euler or Verlet.
-- Output: feed the simulated result into the bone's local rotation/translation before skinning. Apply it as an offset on top of the animated pose, not as a replacement.
+- Output: `core/` returns the simulated bone transforms. `sim/` applies them as an offset on top of the animated pose before skinning, not as a replacement.
 
 ## Tuning
 
@@ -58,44 +109,3 @@ Notes:
 
 - Chest, hair, and skirts all use the same chain code.
 - VRM (glTF-based anime format): VRM 1.0 stores spring-bone parameters (`stiffness`, `gravityPower`, `dragForce`, `hitRadius`) in the `VRMC_springBone` extension. Read those instead of guessing. Assimp may skip the extension, so parse the JSON yourself.
-
-## Math foundation: sim/math (before Phase 1)
-
-Folder layout:
-
-```
-bouncy/
-├── main.cpp              window and app loop (only file that joins sim/ and GL)
-├── build.sh              builds the game
-├── compile_flags.txt     editor include paths
-├── misc.md               plan notes
-├── glad-build/           existing glad files
-├── sim/                  physics engine, no GL includes
-│   └── math/
-│       ├── math_util.h   epsilon comparison, pi, degree/radian helpers
-│       ├── vec3.h
-│       ├── mat3.h
-│       └── quat.h
-├── tests/
-│   ├── check.h           CHECK macro that counts failures
-│   ├── test_vec3.cpp
-│   ├── test_mat3.cpp
-│   ├── test_quat.cpp
-│   ├── test_cross_check.cpp
-│   └── run_tests.sh      builds and runs each test file
-└── build/                test binaries (git-ignored)
-```
-
-Rules:
-
-- Header-only math: one `.h` per type, no `.cpp` yet. Include as `"sim/math/vec3.h"`.
-- `sim/` never includes glad or GLFW, so the physics runs from the terminal.
-- Tests mirror the source: `test_<name>.cpp` per header. Tests stay out of `sim/`.
-- One executable per test file, since each has its own `main()`. `run_tests.sh` compiles each with `-std=c++23 -Wall -Wextra -I.`, runs it, and fails on a nonzero exit code.
-- Add folders when a phase needs them (`integrators/`, `forces/`, `collision/`, `rigid/`). Don't create empty ones.
-- Add `-I.` to `compile_flags.txt` so the editor resolves `sim/` includes.
-- Add `build/` to `.gitignore`.
-
-
-
-
