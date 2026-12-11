@@ -2,6 +2,6 @@ CompileFlags:
   CompilationDatabase: build
 ---
 If:
-  PathMatch: .*sim/.*\.h$
+  PathMatch: .*(core|sim)/.*\.h$
 CompileFlags:
   Add: [-xc++, -std=c++23, -I.]
