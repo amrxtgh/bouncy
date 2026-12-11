@@ -64,6 +64,37 @@ int main() {
     assert(!nearly_equal(acc.norm(), 1.0));
     assert(nearly_equal(acc.normalized().norm(), 1.0));
 
+    // from_mat3 keeps the rotation. The four rotations below hit each branch of the algorithm.
+    const Vec3 probe{1.0, 2.0, 3.0};
+    const Mat3 rotations[] = {
+        Mat3::rotation_x(radians(30.0)),
+        Mat3::rotation_x(radians(150.0)),
+        Mat3::rotation_y(radians(150.0)),
+        Mat3::rotation_z(radians(150.0)),
+    };
+
+    for (const Mat3& R : rotations) {
+        const Quat from_R = Quat::from_mat3(R);
+        assert(nearly_equal(from_R.norm(), 1.0));
+        assert(same_vec(from_R.rotate(probe), R * probe));
+
+        const Mat3 back = from_R.to_mat3();
+        for (int row = 0; row < 3; ++row) {
+            for (int col = 0; col < 3; ++col) {
+                assert(nearly_equal(back.at(row, col), R.at(row, col)));
+            }
+        }
+    }
+
+    // A composed rotation converts too
+    const Mat3 mixed = Mat3::rotation_x(radians(40.0)) * Mat3::rotation_z(radians(120.0));
+    assert(same_vec(Quat::from_mat3(mixed).rotate(probe), mixed * probe));
+
+    // Quaternion -> matrix -> quaternion gives the same rotation
+    const Quat original = Quat::from_axis_angle(Vec3{1.0, 2.0, 3.0}, radians(110.0));
+    const Quat recovered = Quat::from_mat3(original.to_mat3());
+    assert(same_vec(recovered.rotate(probe), original.rotate(probe)));
+
     std::cout << "Quat tests passed!\n";
     return 0;
 }
