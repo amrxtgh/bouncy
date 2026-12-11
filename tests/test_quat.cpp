@@ -1,6 +1,6 @@
-#include "sim/math/quat.h"
-#include "sim/math/mat3.h"
-#include "sim/math/math_utils.h"
+#include "core/math/quat.h"
+#include "core/math/mat3.h"
+#include "core/math/math_utils.h"
 
 #include <cassert>
 #include <iostream>
