@@ -70,6 +70,50 @@ struct Quat {
         return result;
     }
 
+    // Shepperd's method: pick the largest of trace and the diagonal entries,
+    // so the square root and division stay well-conditioned.
+    static Quat from_mat3(const Mat3& R) {
+        const Real trace = R.at(0, 0) + R.at(1, 1) + R.at(2, 2);
+
+        if (trace > 0.0) {
+            const Real s = std::sqrt(trace + 1.0) * 2.0;
+            return Quat{
+                0.25 * s,
+                (R.at(2, 1) - R.at(1, 2)) / s,
+                (R.at(0, 2) - R.at(2, 0)) / s,
+                (R.at(1, 0) - R.at(0, 1)) / s
+            };
+        }
+
+        if (R.at(0, 0) > R.at(1, 1) && R.at(0, 0) > R.at(2, 2)) {
+            const Real s = std::sqrt(1.0 + R.at(0, 0) - R.at(1, 1) - R.at(2, 2)) * 2.0;
+            return Quat{
+                (R.at(2, 1) - R.at(1, 2)) / s,
+                0.25 * s,
+                (R.at(0, 1) + R.at(1, 0)) / s,
+                (R.at(0, 2) + R.at(2, 0)) / s
+            };
+        }
+
+        if (R.at(1, 1) > R.at(2, 2)) {
+            const Real s = std::sqrt(1.0 + R.at(1, 1) - R.at(0, 0) - R.at(2, 2)) * 2.0;
+            return Quat{
+                (R.at(0, 2) - R.at(2, 0)) / s,
+                (R.at(0, 1) + R.at(1, 0)) / s,
+                0.25 * s,
+                (R.at(1, 2) + R.at(2, 1)) / s
+            };
+        }
+
+        const Real s = std::sqrt(1.0 + R.at(2, 2) - R.at(0, 0) - R.at(1, 1)) * 2.0;
+        return Quat{
+            (R.at(1, 0) - R.at(0, 1)) / s,
+            (R.at(0, 2) + R.at(2, 0)) / s,
+            (R.at(1, 2) + R.at(2, 1)) / s,
+            0.25 * s
+        };
+    }
+
     static Quat slerp(Quat a, Quat b, Real t) {
         Real d = a.w*b.w + a.x*b.x + a.y*b.y + a.z*b.z;
 
