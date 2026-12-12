@@ -17,7 +17,7 @@ target_include_directories(glad PUBLIC glad-build/include)
 add_library(core INTERFACE)
 target_include_directories(core INTERFACE ${CMAKE_SOURCE_DIR})
 
-add_library(sim STATIC sim/window.cpp sim/renderer.cpp)
+add_library(sim STATIC sim/window.cpp sim/renderer.cpp sim/input.cpp sim/scene.cpp)
 target_include_directories(sim PUBLIC ${CMAKE_SOURCE_DIR})
 target_link_libraries(sim PUBLIC core glad SDL3::SDL3 OpenGL::GL ${CMAKE_DL_LIBS})
 
