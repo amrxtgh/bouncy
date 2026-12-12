@@ -4,39 +4,30 @@
 #include "math_utils.h"
 #include "vec3.h"
 
+// it is a 3x3 matrix that rotates and transforms vectors 
 struct Mat3 {
     Real m[9]{};
 
-    Real& at(int row, int col) {
-        return m[col * 3 + row];
+    // callers can change the matrix
+    Real& at(int row, int col) { return m[col * 3 + row]; }
+    // callers can only read it 
+    const Real& at(int row, int col) const { return m[col * 3 + row]; }
+
+    // Identity matrix
+    static Mat3 identity() { return Mat3{{1, 0, 0, 0, 1, 0, 0, 0, 1}}; }
+
+    // Small helper for the transformation of vector by matrix
+    Vec3 column(int col) const { return Vec3{at(0, col), at(1, col), at(2, col)}; }
+    
+
+    // Matrix multiplied by vector
+    Vec3 operator*(const Vec3 &v) const { return column(0) * v.x + column(1) * v.y + column(2) * v.z; }
+
+    static Mat3 from_columns(const Vec3 &c0, Vec3 &c1, Vec3 &c2) {
+    
     }
-
-    const Real& at(int row, int col) const {
-        return m[col * 3 + row];
-    }
-
-    // 1. Identity matrix
-    static Mat3 identity() {
-        Mat3 result{};
-
-        result.at(0, 0) = 1.0;
-        result.at(1, 1) = 1.0;
-        result.at(2, 2) = 1.0;
-
-        return result;
-    }
-
-    // 2. Matrix multiplied by vector
-    Vec3 operator*(const Vec3& v) const {
-        return {
-            at(0, 0) * v.x + at(0, 1) * v.y + at(0, 2) * v.z,
-            at(1, 0) * v.x + at(1, 1) * v.y + at(1, 2) * v.z,
-            at(2, 0) * v.x + at(2, 1) * v.y + at(2, 2) * v.z
-        };
-    }
-
-    // 3. Matrix multiplied by matrix
-    Mat3 operator*(const Mat3& B) const {
+    Mat3 operator*(const Mat3 &B) const
+    {
         Mat3 result{};
 
         for (int row = 0; row < 3; ++row) {
@@ -114,6 +105,29 @@ struct Mat3 {
         result.at(2, 0) =  (d * h - e * g) / det;
         result.at(2, 1) =  (b * g - a * h) / det;
         result.at(2, 2) =  (a * e - b * d) / det;
+
+        return result;
+    }
+
+    // Rotation by angle around any axis (Rodrigues' formula):
+    // R = cos(t) I + (1 - cos(t)) a aT + sin(t) [a]x
+    static Mat3 from_axis_angle(Vec3 axis, Real angle) {
+        const Vec3 a = axis.normalized();
+        const Real c = std::cos(angle);
+        const Real s = std::sin(angle);
+        const Real t = 1.0 - c;
+
+        Mat3 result{};
+
+        result.at(0, 0) = t * a.x * a.x + c;
+        result.at(0, 1) = t * a.x * a.y - s * a.z;
+        result.at(0, 2) = t * a.x * a.z + s * a.y;
+        result.at(1, 0) = t * a.x * a.y + s * a.z;
+        result.at(1, 1) = t * a.y * a.y + c;
+        result.at(1, 2) = t * a.y * a.z - s * a.x;
+        result.at(2, 0) = t * a.x * a.z - s * a.y;
+        result.at(2, 1) = t * a.y * a.z + s * a.x;
+        result.at(2, 2) = t * a.z * a.z + c;
 
         return result;
     }
