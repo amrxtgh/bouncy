@@ -50,6 +50,26 @@ int main() {
         }
     }
 
+    // from_axis_angle around z matches rotation_z, and a tilted axis gives a proper rotation
+    for (Real angle : {0.3, 1.4, 2.9}) {
+        const Mat3 by_axis = Mat3::from_axis_angle(Vec3{0.0, 0.0, 1.0}, angle);
+        const Mat3 by_z = Mat3::rotation_z(angle);
+        for (int row = 0; row < 3; ++row) {
+            for (int col = 0; col < 3; ++col) {
+                assert(nearly_equal(by_axis.at(row, col), by_z.at(row, col)));
+            }
+        }
+    }
+
+    const Mat3 tilted = Mat3::from_axis_angle(Vec3{1.0, 2.0, 3.0}, 1.1);
+    const Mat3 gram = tilted.transpose() * tilted;
+    for (int row = 0; row < 3; ++row) {
+        for (int col = 0; col < 3; ++col) {
+            assert(nearly_equal(gram.at(row, col), (row == col) ? 1.0 : 0.0));
+        }
+    }
+    assert(nearly_equal(tilted.determinant(), 1.0));
+
     std::cout << "Mat3 tests passed!\n";
     return 0;
 }
