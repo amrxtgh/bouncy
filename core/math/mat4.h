@@ -1,12 +1,13 @@
 #pragma once
 #include "math_utils.h"
+#include "mat3.h"
 #include "vec3.h"
 
 #include <array>
 #include <cassert>
 #include <cmath>
 
-// Column-major: at(row, col) = m[col * 4 + row], the same layout OpenGL uses.
+// Column-major: at(row, col) = m[col * 4 + row], the same layout the GPU API expects.
 struct Mat4 {
     Real m[16]{};
 
@@ -43,7 +44,20 @@ struct Mat4 {
         return result;
     }
 
-    // fov_y is in radians. Maps the view frustum to OpenGL's clip cube, -1..1 on each axis.
+    // Embeds a 3x3 rotation in the top-left corner; the translation stays zero.
+    static Mat4 from_mat3(const Mat3& R) {
+        Mat4 result = identity();
+
+        for (int row = 0; row < 3; ++row) {
+            for (int col = 0; col < 3; ++col) {
+                result.at(row, col) = R.at(row, col);
+            }
+        }
+
+        return result;
+    }
+
+    // fov_y is in radians. Maps the view frustum to the clip cube, -1..1 on each axis.
     static Mat4 perspective(Real fov_y, Real aspect, Real near_plane, Real far_plane) {
         assert(aspect > 0.0 && near_plane > 0.0 && far_plane > near_plane);
 
@@ -86,7 +100,7 @@ struct Mat4 {
         return result;
     }
 
-    // 16 floats in column-major order, for glUniformMatrix4fv(location, 1, GL_FALSE, data).
+    // 16 floats in column-major order, ready for glUniformMatrix4fv with transpose set to false.
     std::array<float, 16> to_gl() const {
         std::array<float, 16> out{};
 
