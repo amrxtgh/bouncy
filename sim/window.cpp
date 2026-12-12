@@ -1,9 +1,10 @@
 #include "sim/window.h"
 
+#include "sim/input.h"
+
 #include <glad/gl.h>
 
 #include <stdexcept>
-#include <string>
 
 namespace {
 
@@ -43,6 +44,7 @@ Window::Window(const char* title, int width, int height) {
 
         SDL_GL_SetSwapInterval(1);
         glViewport(0, 0, width, height);
+        last_counter_ = SDL_GetPerformanceCounter();
     } catch (...) {
         destroy();
         throw;
@@ -65,11 +67,15 @@ void Window::destroy() {
     SDL_Quit();
 }
 
-bool Window::poll_events() {
+bool Window::poll_events(std::vector<Command>& commands) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
             closing_ = true;
+        } else if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
+            if (const auto command = command_for_key(event.key.key)) {
+                commands.push_back(*command);
+            }
         }
     }
     return !closing_;
@@ -77,4 +83,16 @@ bool Window::poll_events() {
 
 void Window::swap_buffers() {
     SDL_GL_SwapWindow(window_);
+}
+
+Real Window::frame_time() {
+    const Uint64 now = SDL_GetPerformanceCounter();
+    const Real seconds = static_cast<Real>(now - last_counter_)
+                       / static_cast<Real>(SDL_GetPerformanceFrequency());
+    last_counter_ = now;
+    return seconds;
+}
+
+void Window::set_title(const std::string& title) {
+    SDL_SetWindowTitle(window_, title.c_str());
 }
