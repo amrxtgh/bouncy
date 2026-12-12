@@ -86,6 +86,19 @@ int main() {
     assert(nearly_equal(gl[1], V.at(1, 0)));
     assert(nearly_equal(gl[4], V.at(0, 1)));
 
+    // from_mat3: the rotation fills the top-left block, and the rest stays identity
+    const Mat3 rx = Mat3::rotation_x(0.4);
+    const Mat4 from_rx = Mat4::from_mat3(rx);
+    for (int row = 0; row < 3; ++row) {
+        for (int col = 0; col < 3; ++col) {
+            assert(nearly_equal(from_rx.at(row, col), rx.at(row, col)));
+        }
+    }
+    assert(nearly_equal(from_rx.at(3, 3), 1.0));
+    assert(nearly_equal(from_rx.at(0, 3), 0.0));
+    assert(nearly_equal(from_rx.at(3, 0), 0.0));
+    assert(same_vec(project(from_rx, Vec3{0.0, 1.0, 0.0}), Vec3{0.0, std::cos(0.4), std::sin(0.4)}));
+
     std::cout << "Mat4 tests passed!\n";
     return 0;
 }
