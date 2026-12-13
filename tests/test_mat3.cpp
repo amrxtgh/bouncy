@@ -4,6 +4,17 @@
 #include <cassert>
 #include <iostream>
 
+static bool same_mat(const Mat3& a, const Mat3& b) {
+    for (int row = 0; row < 3; ++row) {
+        for (int col = 0; col < 3; ++col) {
+            if (!nearly_equal(a.at(row, col), b.at(row, col))) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 int main() {
     // Identity
     Mat3 I = Mat3::identity();
@@ -69,6 +80,41 @@ int main() {
         }
     }
     assert(nearly_equal(tilted.determinant(), 1.0));
+
+    // from_columns stores its arguments as columns 0, 1, and 2
+    const Mat3 by_columns = Mat3::from_columns(
+        Vec3{1.0, 2.0, 3.0},
+        Vec3{4.0, 5.0, 6.0},
+        Vec3{7.0, 8.0, 9.0}
+    );
+    assert(nearly_equal(by_columns.column(0).x, 1.0));
+    assert(nearly_equal(by_columns.column(0).y, 2.0));
+    assert(nearly_equal(by_columns.column(0).z, 3.0));
+    assert(nearly_equal(by_columns.at(0, 1), 4.0));
+    assert(nearly_equal(by_columns.at(1, 2), 8.0));
+    assert(nearly_equal(by_columns.at(2, 2), 9.0));
+
+    // Matrix multiplication transforms each column of the right-hand matrix.
+    // These non-symmetric matrices would expose a row/column mix-up.
+    const Mat3 A = Mat3::from_columns(
+        Vec3{1.0, 2.0, 3.0},
+        Vec3{4.0, 5.0, 6.0},
+        Vec3{7.0, 8.0, 9.0}
+    );
+    const Mat3 B = Mat3::from_columns(
+        Vec3{1.0, 0.0, 2.0},
+        Vec3{0.0, 1.0, 0.0},
+        Vec3{2.0, 0.0, 1.0}
+    );
+    const Mat3 expected_product = Mat3::from_columns(
+        Vec3{15.0, 18.0, 21.0},
+        Vec3{4.0, 5.0, 6.0},
+        Vec3{9.0, 12.0, 15.0}
+    );
+    assert(same_mat(A * B, expected_product));
+    assert(same_mat(I * A, A));
+    assert(same_mat(A * I, A));
+    assert(same_mat((A * B) * R, A * (B * R)));
 
     std::cout << "Mat3 tests passed!\n";
     return 0;
