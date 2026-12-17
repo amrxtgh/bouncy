@@ -16,8 +16,8 @@ Folder layout:
 
 ```
 bouncy/
-├── CMakeLists.txt
-├── .clangd               editor settings (reads build/compile_commands.json)
+├── Makefile
+├── .clangd               editor settings (explicit compiler flags)
 ├── main.cpp              wires sim/ and core/ into the main loop
 ├── misc.md               plan notes
 ├── glad-build/           glad loader sources (generated)
@@ -35,14 +35,15 @@ bouncy/
 │   ├── test_vec3.cpp
 │   ├── test_mat3.cpp
 │   └── test_quat.cpp
-└── build/                CMake output (git-ignored)
+└── build/                Make output (git-ignored)
 ```
 
 Build and run:
 
-- Build the game: `cmake -S . -B build && cmake --build build`, then run `./build/bouncy`.
-- Build and run the tests: `cmake --build build --target tests && ctest --test-dir build --output-on-failure`.
-- Run the configure step before opening the editor, so `.clangd` can find `build/compile_commands.json`.
+- Build the game: `make -j`, then run `./build/bouncy` (or just `make run`).
+- Build and run the tests: `make test`.
+- Run one test: `make build/test_mat3 && ./build/test_mat3`.
+- Clean: `make clean`.
 
 Rules:
 

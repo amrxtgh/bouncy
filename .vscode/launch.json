@@ -16,7 +16,7 @@
             "externalConsole": false,
             "MIMode": "gdb",
             "miDebuggerPath": "/usr/bin/gdb",
-            "preLaunchTask": "CMake: build"
+            "preLaunchTask": "Make: build"
         }
     ]
 }

@@ -2,70 +2,34 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "CMake: configure",
+            "label": "Make: build",
             "type": "shell",
-            "command": "cmake",
-            "args": [
-                "-S",
-                "${workspaceFolder}",
-                "-B",
-                "${workspaceFolder}/build",
-                "-DCMAKE_BUILD_TYPE=Debug"
-            ],
+            "command": "make",
+            "args": ["-j"],
             "options": {
                 "cwd": "${workspaceFolder}"
             },
-            "problemMatcher": []
-        },
-        {
-            "label": "CMake: build",
-            "type": "shell",
-            "command": "cmake",
-            "args": [
-                "--build",
-                "${workspaceFolder}/build",
-                "--parallel"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}"
-            },
-            "problemMatcher": [
-                "$gcc"
-            ],
+            "problemMatcher": ["$gcc"],
             "group": {
                 "kind": "build",
                 "isDefault": true
-            },
-            "dependsOn": "CMake: configure"
+            }
         },
         {
-            "label": "CMake: build tests",
+            "label": "Make: build tests",
             "type": "shell",
-            "command": "cmake",
-            "args": [
-                "--build",
-                "${workspaceFolder}/build",
-                "--target",
-                "tests",
-                "--parallel"
-            ],
+            "command": "make",
+            "args": ["tests", "-j"],
             "options": {
                 "cwd": "${workspaceFolder}"
             },
-            "problemMatcher": [
-                "$gcc"
-            ],
-            "dependsOn": "CMake: configure"
+            "problemMatcher": ["$gcc"]
         },
         {
-            "label": "CMake: run tests",
+            "label": "Make: run tests",
             "type": "shell",
-            "command": "ctest",
-            "args": [
-                "--test-dir",
-                "${workspaceFolder}/build",
-                "--output-on-failure"
-            ],
+            "command": "make",
+            "args": ["test"],
             "options": {
                 "cwd": "${workspaceFolder}"
             },
@@ -73,35 +37,7 @@
             "group": {
                 "kind": "test",
                 "isDefault": true
-            },
-            "dependsOn": "CMake: build tests"
-        },
-        {
-            "label": "C++: compile active file (object only)",
-            "type": "cppbuild",
-            "command": "/usr/bin/g++",
-            "args": [
-                "-fdiagnostics-color=always",
-                "-g",
-                "-std=c++23",
-                "-Wall",
-                "-Wextra",
-                "-I",
-                "${workspaceFolder}",
-                "-I",
-                "${workspaceFolder}/glad-build/include",
-                "-c",
-                "${file}",
-                "-o",
-                "${workspaceFolder}/build/${fileBasenameNoExtension}.o"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}"
-            },
-            "problemMatcher": [
-                "$gcc"
-            ],
-            "detail": "Syntax/compile check for a single file. Use 'CMake: build' to produce the bouncy executable."
+            }
         }
     ]
 }

@@ -1,7 +1,13 @@
 CompileFlags:
-  CompilationDatabase: build
+  Add: [-std=c++23, -Wall, -Wextra, -I., -Iglad-build/include, -I/usr/include/SDL3]
+---
+If:
+  PathMatch: .*\.c$
+CompileFlags:
+  Remove: [-std=c++23]
+  Add: [-std=c11]
 ---
 If:
   PathMatch: .*(core|sim)/.*\.h$
 CompileFlags:
-  Add: [-xc++, -std=c++23, -I.]
+  Add: [-xc++, -std=c++23, -I., -I/usr/include/SDL3]
