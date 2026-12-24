@@ -1,0 +1,6 @@
+-std=c++23
+-Wall
+-Wextra
+-I.
+-Iglad-build/include
+-I/usr/include/SDL3

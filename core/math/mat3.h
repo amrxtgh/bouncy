@@ -16,7 +16,8 @@ struct Mat3 {
   // Identity matrix
   static Mat3 identity() { return Mat3{{1, 0, 0, 0, 1, 0, 0, 0, 1}}; }
 
-  // Small helper for the transformation of vector by matrix
+  // this function takes the three element of the column `col` and return as a
+  // `Vec3`
   Vec3 column(int col) const {
     return Vec3{at(0, col), at(1, col), at(2, col)};
   }
