@@ -1,7 +1,7 @@
 #pragma once
 #include "core/base.h"
 #include "core/collision/sphere.h"
-#include "core/math/vec3.h"
+#include "core/math.h"
 #include "core/physics/particle.h"
 
 #define MAX_CHAIN_PARTICLES 20
@@ -12,10 +12,10 @@ struct chain
 {
     particle Particles[MAX_CHAIN_PARTICLES];
     u32 Count;
-    Real SegmentLength;
+    f64 SegmentLength;
 
-    Vec3 Gravity;
-    Real Damping;
+    v3 Gravity;
+    f64 Damping;
     u32 Iterations;
 
     b32 HasCollider;
@@ -24,7 +24,7 @@ struct chain
 
 // Lays the chain out at rest, hanging straight down from the anchor.
 inline void
-InitializeChain(chain *Chain, u32 Count, Real SegmentLength, Vec3 AnchorP)
+InitializeChain(chain *Chain, u32 Count, f64 SegmentLength, v3 AnchorP)
 {
     Assert((Count >= 2) && (Count <= MAX_CHAIN_PARTICLES));
     Assert(SegmentLength > 0.0);
@@ -37,7 +37,7 @@ InitializeChain(chain *Chain, u32 Count, Real SegmentLength, Vec3 AnchorP)
 
     for(u32 Index = 0; Index < Count; ++Index)
     {
-        Vec3 P = AnchorP - Vec3{0.0, SegmentLength * Index, 0.0};
+        v3 P = AnchorP - v3{0.0, SegmentLength * Index, 0.0};
         Chain->Particles[Index].P = P;
         Chain->Particles[Index].OldP = P;
     }
@@ -51,15 +51,15 @@ SatisfyConstraints(chain *Chain)
         particle *Parent = Chain->Particles + Index - 1;
         particle *Child = Chain->Particles + Index;
 
-        Vec3 Delta = Child->P - Parent->P;
-        Real Distance = Delta.length();
+        v3 Delta = Child->P - Parent->P;
+        f64 Distance = Length(Delta);
         if(Distance < EPSILON)
         {
-            Child->P = Parent->P - Vec3{0.0, Chain->SegmentLength, 0.0};
+            Child->P = Parent->P - v3{0.0, Chain->SegmentLength, 0.0};
         }
         else
         {
-            Vec3 Correction = Delta * ((Distance - Chain->SegmentLength) / Distance);
+            v3 Correction = Delta * ((Distance - Chain->SegmentLength) / Distance);
             if(Index == 1)
             {
                 // The parent is the pinned root, so the child takes all of it.
@@ -88,7 +88,7 @@ CollideChain(chain *Chain)
 }
 
 inline void
-StepChain(chain *Chain, Vec3 AnchorP, Real dt)
+StepChain(chain *Chain, v3 AnchorP, f64 dt)
 {
     if(Chain->HasCollider)
     {

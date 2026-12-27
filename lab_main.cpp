@@ -1,71 +1,64 @@
-#include "core/lab/camera.h"
-#include "core/lab/command.h"
-#include "core/lab/rotation_lab.h"
-#include "core/math/math_utils.h"
-#include "sim/scene.h"
-#include "sim/window.h"
+// The rotation lab. Unity build, like main.cpp.
+// Library headers come first, so the macros in core/base.h cannot rewrite them.
+#include <glad/gl.h>
+#include <SDL3/SDL.h>
+#include <stdio.h>
 
-#include <exception>
-#include <format>
-#include <iostream>
-#include <vector>
 
-namespace {
+#include "core/lab.h"
+#include "sim/lab_draw.cpp"
 
-const char* mode_name(RotationMode mode) {
-    return mode == RotationMode::Matrix ? "Matrix" : "Quaternion";
-}
+int
+main(void)
+{
+    local_persist lab_state Lab;
+    local_persist app_input Input;
+    local_persist renderer Renderer;
+    local_persist u8 Memory[64 * 1024];
+    arena Arena = MakeArena(Memory, sizeof(Memory));
+    platform Platform = {};
 
-}
+    int ExitCode = 1;
+    if(PlatformOpen(&Platform, "Rotation lab", 800, 600) && InitializeRenderer(&Renderer))
+    {
+        ExitCode = 0;
+        InitializeLab(&Lab);
+        lab_geometry Geometry = MakeLabGeometry(&Arena);
 
-int main() {
-    try {
-        // The window is declared first so the GL context outlives the scene's GL objects.
-        Window window("Rotation lab", 800, 600);
-        Scene scene;
-        RotationLab lab;
+        camera Camera = {};
+        Camera.Eye = {4.0, 3.0, 6.0};
+        Camera.Up = {0.0, 1.0, 0.0};
+        Camera.FovY = Radians(45.0);
+        Camera.Near = 0.1;
+        Camera.Far = 100.0;
 
-        const Camera camera{
-            Vec3{4.0, 3.0, 6.0},
-            Vec3{0.0, 0.0, 0.0},
-            Vec3{0.0, 1.0, 0.0},
-            radians(45.0),
-            800.0 / 600.0,
-            0.1,
-            100.0
-        };
-
-        std::vector<Command> commands;
-        bool running = true;
-
-        while (running) {
-            commands.clear();
-            running = window.poll_events(commands);
-
-            for (Command command : commands) {
-                if (command == Command::Quit) {
-                    running = false;
-                }
-                lab.apply(command);
+        for(;;)
+        {
+            viewport View = PlatformViewport(&Platform, 0.0);
+            PlatformProcessInput(&Platform, &Input, View);
+            if(Input.QuitRequested || WasPressed(Input.Keys[Key_Escape]))
+            {
+                break;
             }
 
-            lab.update(window.frame_time());
-            scene.draw(lab, camera);
+            UpdateLab(&Lab, &Input, PlatformFrameTime(&Platform));
 
-            window.set_title(std::format(
-                "Rotation lab | {} | error {:.2e} | spin {} | arrow {} | Esc quits",
-                mode_name(lab.orientation().mode()),
-                lab.orientation().error(),
-                lab.spinning() ? "on" : "off",
-                lab.arrow_visible() ? "on" : "off"
-            ));
+            Camera.Aspect = (f64)View.Width / (f64)View.Height;
+            DrawLab(&Renderer, &Geometry, &Lab, Camera, View);
 
-            window.swap_buffers();
+            char Title[160];
+            snprintf(Title, sizeof(Title),
+                     "Rotation lab | %s | error %.2e | spin %s | arrow %s | Esc quits",
+                     (Lab.Mode == Rotation_Matrix) ? "Matrix" : "Quaternion",
+                     RotationError(&Lab),
+                     Lab.Spinning ? "on" : "off",
+                     Lab.ArrowHidden ? "off" : "on");
+            PlatformSetTitle(&Platform, Title);
+
+            SDL_GL_SwapWindow(Platform.Window);
         }
-    } catch (const std::exception& e) {
-        std::cerr << e.what() << '\n';
-        return 1;
     }
 
-    return 0;
+    PlatformClose(&Platform);
+    return ExitCode;
 }

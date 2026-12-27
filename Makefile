@@ -6,8 +6,7 @@ C_FLAGS    ?= -std=c11 -Wall -Wextra -O2 -g -Iglad-build/include
 LDLIBS     := -lGL -ldl $(shell pkg-config --libs sdl3)
 
 BUILD    := build
-# sim/ files used by the rotation lab. The physics program is a unity build from main.cpp.
-LAB_OBJ  := $(addprefix $(BUILD)/,input.o renderer.o scene.o window.o)
+# Both programs are unity builds: one translation unit each, plus glad.
 TEST_SRC := $(wildcard tests/test_*.cpp)
 TEST_BIN := $(patsubst tests/%.cpp,$(BUILD)/%,$(TEST_SRC))
 
@@ -19,9 +18,6 @@ $(BUILD):
 $(BUILD)/glad.o: glad-build/src/gl.c | $(BUILD)
 	$(CC) $(C_FLAGS) -c $< -o $@
 
-$(BUILD)/%.o: sim/%.cpp | $(BUILD)
-	$(CXX) $(SIM_FLAGS) -MMD -MP -c $< -o $@
-
 $(BUILD)/main.o: main.cpp | $(BUILD)
 	$(CXX) $(SIM_FLAGS) -MMD -MP -c $< -o $@
 
@@ -31,7 +27,7 @@ $(BUILD)/bouncy: $(BUILD)/main.o $(BUILD)/glad.o
 $(BUILD)/lab_main.o: lab_main.cpp | $(BUILD)
 	$(CXX) $(SIM_FLAGS) -MMD -MP -c $< -o $@
 
-$(BUILD)/rotation_lab: $(BUILD)/lab_main.o $(LAB_OBJ) $(BUILD)/glad.o
+$(BUILD)/rotation_lab: $(BUILD)/lab_main.o $(BUILD)/glad.o
 	$(CXX) $(SIM_FLAGS) $^ -o $@ $(LDLIBS)
 
 tests: $(TEST_BIN)

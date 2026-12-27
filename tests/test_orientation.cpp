@@ -1,15 +1,13 @@
-#include "core/lab/orientation.h"
-#include "core/lab/rotation_lab.h"
-#include "core/math/math_utils.h"
-
 #include <cassert>
 #include <cmath>
 #include <iostream>
 
-static bool same_mat(const Mat3& a, const Mat3& b) {
+#include "core/lab.h"
+
+static bool same_mat(const mat3& a, const mat3& b) {
     for (int row = 0; row < 3; ++row) {
         for (int col = 0; col < 3; ++col) {
-            if (!nearly_equal(a.at(row, col), b.at(row, col))) {
+            if (!NearlyEqual(a.E[row][col], b.E[row][col])) {
                 return false;
             }
         }
@@ -17,84 +15,103 @@ static bool same_mat(const Mat3& a, const Mat3& b) {
     return true;
 }
 
-static bool same_vec(Vec3 a, Vec3 b) {
-    return nearly_equal(a.x, b.x) && nearly_equal(a.y, b.y) && nearly_equal(a.z, b.z);
+static bool same_vec(v3 a, v3 b) {
+    return NearlyEqual(a.x, b.x) && NearlyEqual(a.y, b.y) && NearlyEqual(a.z, b.z);
+}
+
+static lab_state new_lab(void) {
+    lab_state lab;
+    InitializeLab(&lab);
+    return lab;
+}
+
+// One frame with a single key pressed.
+static void press(lab_state* lab, key k) {
+    app_input input = {};
+    input.Keys[k].EndedDown = true;
+    input.Keys[k].HalfTransitionCount = 1;
+    UpdateLab(lab, &input, 0.0);
+}
+
+static void step_time(lab_state* lab, f64 dt) {
+    app_input input = {};
+    UpdateLab(lab, &input, dt);
 }
 
 int main() {
-    const Vec3 x_axis{1.0, 0.0, 0.0};
-    const Vec3 y_axis{0.0, 1.0, 0.0};
-    const Vec3 z_axis{0.0, 0.0, 1.0};
+    const v3 x_axis{1.0, 0.0, 0.0};
+    const v3 y_axis{0.0, 1.0, 0.0};
+    const v3 z_axis{0.0, 0.0, 1.0};
 
     // Reset returns to the identity
-    Orientation reset_test;
-    reset_test.rotate(z_axis, radians(30.0));
-    reset_test.reset();
-    assert(same_mat(reset_test.matrix(), Mat3::identity()));
+    lab_state reset_test = new_lab();
+    RotateOrientation(&reset_test, z_axis, Radians(30.0));
+    ResetOrientation(&reset_test);
+    assert(same_mat(GetRotation(&reset_test), Identity3()));
 
     // Nine 10-degree steps about Z make 90 degrees, in both modes
-    Orientation matrix_mode;
-    Orientation quat_mode;
-    quat_mode.set_mode(RotationMode::Quaternion);
+    lab_state matrix_mode = new_lab();
+    lab_state quat_mode = new_lab();
+    SetRotationMode(&quat_mode, Rotation_Quaternion);
     for (int i = 0; i < 9; ++i) {
-        matrix_mode.rotate(z_axis, radians(10.0));
-        quat_mode.rotate(z_axis, radians(10.0));
+        RotateOrientation(&matrix_mode, z_axis, Radians(10.0));
+        RotateOrientation(&quat_mode, z_axis, Radians(10.0));
     }
-    assert(same_vec(matrix_mode.matrix() * x_axis, Vec3{0.0, 1.0, 0.0}));
-    assert(same_mat(matrix_mode.matrix(), quat_mode.matrix()));
+    assert(same_vec(GetRotation(&matrix_mode) * x_axis, v3{0.0, 1.0, 0.0}));
+    assert(same_mat(GetRotation(&matrix_mode), GetRotation(&quat_mode)));
 
     // Each step multiplies on the left: X then Y gives Y * X
-    Orientation order;
-    order.rotate(x_axis, radians(90.0));
-    order.rotate(y_axis, radians(90.0));
-    assert(same_mat(order.matrix(), Mat3::rotation_y(radians(90.0)) * Mat3::rotation_x(radians(90.0))));
+    lab_state order = new_lab();
+    RotateOrientation(&order, x_axis, Radians(90.0));
+    RotateOrientation(&order, y_axis, Radians(90.0));
+    assert(same_mat(GetRotation(&order), YRotation(Radians(90.0)) * XRotation(Radians(90.0))));
 
     // Switching modes keeps the orientation, in both directions
-    Orientation switching;
-    switching.rotate(Vec3{1.0, 2.0, 3.0}, radians(40.0));
-    switching.rotate(x_axis, radians(25.0));
-    const Mat3 before_switch = switching.matrix();
-    switching.set_mode(RotationMode::Quaternion);
-    assert(same_mat(switching.matrix(), before_switch));
-    switching.rotate(y_axis, radians(15.0));
-    const Mat3 after_quat_step = switching.matrix();
-    switching.set_mode(RotationMode::Matrix);
-    assert(same_mat(switching.matrix(), after_quat_step));
+    lab_state switching = new_lab();
+    RotateOrientation(&switching, v3{1.0, 2.0, 3.0}, Radians(40.0));
+    RotateOrientation(&switching, x_axis, Radians(25.0));
+    const mat3 before_switch = GetRotation(&switching);
+    SetRotationMode(&switching, Rotation_Quaternion);
+    assert(same_mat(GetRotation(&switching), before_switch));
+    RotateOrientation(&switching, y_axis, Radians(15.0));
+    const mat3 after_quat_step = GetRotation(&switching);
+    SetRotationMode(&switching, Rotation_Matrix);
+    assert(same_mat(GetRotation(&switching), after_quat_step));
 
     // Long runs: the quaternion stays unit length, and the matrix stays orthonormal
-    Orientation long_quat;
-    long_quat.set_mode(RotationMode::Quaternion);
-    Orientation long_matrix;
+    lab_state long_quat = new_lab();
+    SetRotationMode(&long_quat, Rotation_Quaternion);
+    lab_state long_matrix = new_lab();
     for (int i = 0; i < 10000; ++i) {
-        long_quat.rotate(Vec3{1.0, 1.0, 0.0}, radians(3.7));
-        long_matrix.rotate(Vec3{1.0, 1.0, 0.0}, radians(3.7));
+        RotateOrientation(&long_quat, v3{1.0, 1.0, 0.0}, Radians(3.7));
+        RotateOrientation(&long_matrix, v3{1.0, 1.0, 0.0}, Radians(3.7));
     }
-    assert(long_quat.error() < 1e-9);
-    assert(long_matrix.error() < 1e-9);
+    assert(RotationError(&long_quat) < 1e-9);
+    assert(RotationError(&long_matrix) < 1e-9);
 
     // A key press turns the cube one 10-degree step about Z
-    RotationLab lab;
-    lab.apply(Command::RotateZ);
-    assert(nearly_equal(lab.model().at(1, 0), std::sin(radians(10.0))));
+    lab_state lab = new_lab();
+    press(&lab, Key_Z);
+    assert(NearlyEqual(ToMat4(GetRotation(&lab)).E[1][0], std::sin(Radians(10.0))));
 
     // Spin is toggled, and it only moves the cube while on
-    lab.apply(Command::ToggleSpin);
-    assert(lab.spinning());
-    const Mat3 before_spin = lab.orientation().matrix();
-    lab.update(0.5);
-    assert(same_mat(lab.orientation().matrix(), Mat3::rotation_y(radians(22.5)) * before_spin));
-    lab.apply(Command::ToggleSpin);
-    const Mat3 frozen = lab.orientation().matrix();
-    lab.update(1.0);
-    assert(same_mat(lab.orientation().matrix(), frozen));
+    press(&lab, Key_Space);
+    assert(lab.Spinning);
+    const mat3 before_spin = GetRotation(&lab);
+    step_time(&lab, 0.5);
+    assert(same_mat(GetRotation(&lab), YRotation(Radians(22.5)) * before_spin));
+    press(&lab, Key_Space);
+    const mat3 frozen = GetRotation(&lab);
+    step_time(&lab, 1.0);
+    assert(same_mat(GetRotation(&lab), frozen));
 
     // Arrow toggle, mode switch, and reset
-    lab.apply(Command::ToggleArrow);
-    assert(!lab.arrow_visible());
-    lab.apply(Command::UseQuaternion);
-    assert(lab.orientation().mode() == RotationMode::Quaternion);
-    lab.apply(Command::Reset);
-    assert(same_mat(lab.orientation().matrix(), Mat3::identity()));
+    press(&lab, Key_V);
+    assert(lab.ArrowHidden);
+    press(&lab, Key_Q);
+    assert(lab.Mode == Rotation_Quaternion);
+    press(&lab, Key_R);
+    assert(same_mat(GetRotation(&lab), Identity3()));
 
     std::cout << "Orientation tests passed!\n";
     return 0;

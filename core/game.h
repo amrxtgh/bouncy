@@ -1,6 +1,6 @@
 #pragma once
 #include "core/base.h"
-#include "core/math/vec3.h"
+#include "core/math.h"
 #include "core/physics/chain.h"
 #include "core/physics/spring.h"
 
@@ -23,58 +23,24 @@ enum milestone
     Milestone_Count,
 };
 
-struct button_state
-{
-    b32 EndedDown;
-    u32 HalfTransitionCount;
-};
-
-struct game_input
-{
-    // From -1 to 1 across the window, with y pointing up.
-    Real MouseX;
-    Real MouseY;
-
-    union
-    {
-        button_state Buttons[8];
-        struct
-        {
-            button_state Milestones[Milestone_Count];
-            button_state MoreDamping;
-            button_state LessDamping;
-            button_state Reset;
-            button_state Quit;
-        };
-    };
-};
-
 struct game_state
 {
     milestone Milestone;
-    Real Time;
+    f64 Time;
 
     // Last pointer position, scaled to the playground area.
-    Real PointerX;
-    Real PointerY;
+    f64 PointerX;
+    f64 PointerY;
 
     spring Spring;
     chain Chain;
-    Real ChainDamping;
+    f64 ChainDamping;
 };
 
-inline b32
-WasPressed(button_state Button)
-{
-    b32 Result = ((Button.HalfTransitionCount > 1) ||
-                  ((Button.HalfTransitionCount == 1) && Button.EndedDown));
-    return Result;
-}
-
-inline Vec3
+inline v3
 GetAnchorP(game_state *State)
 {
-    Vec3 Result = {State->PointerX, State->PointerY, 0.0};
+    v3 Result = {State->PointerX, State->PointerY, 0.0};
 
     if(State->Milestone == Milestone_Spring)
     {
@@ -105,7 +71,7 @@ ResetMilestone(game_state *State)
     {
         Chain->Gravity = {0.0, -9.81, 0.0};
         Chain->HasCollider = true;
-        Chain->Collider = {Vec3{0.0, -1.0, 0.0}, 1.0};
+        Chain->Collider = {v3{0.0, -1.0, 0.0}, 1.0};
     }
 }
 
@@ -119,14 +85,14 @@ InitializeGame(game_state *State)
     ResetMilestone(State);
 }
 
-inline Real
+inline f64
 GetDamping(game_state *State)
 {
     return (State->Milestone == Milestone_Spring) ? State->Spring.Damping : State->ChainDamping;
 }
 
 inline void
-ChangeDamping(game_state *State, Real Direction)
+ChangeDamping(game_state *State, f64 Direction)
 {
     if(State->Milestone == Milestone_Spring)
     {
@@ -141,29 +107,29 @@ ChangeDamping(game_state *State, Real Direction)
 
 // Called once per rendered frame.
 inline void
-HandleInput(game_state *State, game_input *Input)
+HandleInput(game_state *State, app_input *Input)
 {
     State->PointerX = HALF_WIDTH * Input->MouseX;
     State->PointerY = HALF_HEIGHT * Input->MouseY;
 
     for(u32 Index = 0; Index < Milestone_Count; ++Index)
     {
-        if(WasPressed(Input->Milestones[Index]))
+        if(WasPressed(Input->Keys[Key_1 + Index]))
         {
             State->Milestone = (milestone)Index;
             ResetMilestone(State);
         }
     }
 
-    if(WasPressed(Input->MoreDamping))
+    if(WasPressed(Input->Keys[Key_Up]))
     {
         ChangeDamping(State, 1.0);
     }
-    if(WasPressed(Input->LessDamping))
+    if(WasPressed(Input->Keys[Key_Down]))
     {
         ChangeDamping(State, -1.0);
     }
-    if(WasPressed(Input->Reset))
+    if(WasPressed(Input->Keys[Key_R]))
     {
         ResetMilestone(State);
     }
@@ -171,7 +137,7 @@ HandleInput(game_state *State, game_input *Input)
 
 // Called once per fixed physics step.
 inline void
-StepGame(game_state *State, Real dt)
+StepGame(game_state *State, f64 dt)
 {
     State->Time += dt;
 
