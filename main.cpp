@@ -1,71 +1,69 @@
-#include "core/lab/camera.h"
-#include "core/lab/command.h"
-#include "core/lab/rotation_lab.h"
-#include "core/math/math_utils.h"
-#include "sim/scene.h"
-#include "sim/window.h"
+// Unity build: the platform and drawing code are included here.
+// Library headers come first, so the macros in core/base.h cannot rewrite them.
+#include <glad/gl.h>
+#include <SDL3/SDL.h>
 
-#include <exception>
-#include <format>
-#include <iostream>
-#include <vector>
+#include <math.h>
+#include <stdio.h>
 
-namespace {
+#include "core/math/mat4.h"
 
-const char* mode_name(RotationMode mode) {
-    return mode == RotationMode::Matrix ? "Matrix" : "Quaternion";
-}
+#include "core/game.h"
+#include "sim/gl_debug_draw.cpp"
+#include "sim/sdl_platform.cpp"
 
-}
+#define PHYSICS_DT (1.0 / 60.0)
+// After a stall, drop time instead of running a long burst of steps.
+#define MAX_FRAME_TIME 0.25
 
-int main() {
-    try {
-        // The window is declared first so the GL context outlives the scene's GL objects.
-        Window window("Rotation lab", 800, 600);
-        Scene scene;
-        RotationLab lab;
+int
+main(void)
+{
+    local_persist game_state State;
+    local_persist game_input Input;
+    local_persist debug_draw Draw;
+    platform Platform = {};
 
-        const Camera camera{
-            Vec3{4.0, 3.0, 6.0},
-            Vec3{0.0, 0.0, 0.0},
-            Vec3{0.0, 1.0, 0.0},
-            radians(45.0),
-            800.0 / 600.0,
-            0.1,
-            100.0
+    int ExitCode = 1;
+    if(PlatformOpen(&Platform, "Bouncy", 800, 600) && InitializeDebugDraw(&Draw))
+    {
+        ExitCode = 0;
+        InitializeGame(&State);
+
+        const char *Names[Milestone_Count] =
+        {
+            "1 spring", "2 ponytail", "3 gravity and sphere", "4 3D chain",
         };
 
-        std::vector<Command> commands;
-        bool running = true;
+        Real Accumulator = 0.0;
+        for(;;)
+        {
+            PlatformProcessInput(&Platform, &Input);
+            if(WasPressed(Input.Quit))
+            {
+                break;
+            }
+            HandleInput(&State, &Input);
 
-        while (running) {
-            commands.clear();
-            running = window.poll_events(commands);
-
-            for (Command command : commands) {
-                if (command == Command::Quit) {
-                    running = false;
-                }
-                lab.apply(command);
+            Accumulator += Minimum(PlatformFrameTime(&Platform), MAX_FRAME_TIME);
+            while(Accumulator >= PHYSICS_DT)
+            {
+                StepGame(&State, PHYSICS_DT);
+                Accumulator -= PHYSICS_DT;
             }
 
-            lab.update(window.frame_time());
-            scene.draw(lab, camera);
+            DrawGame(&Draw, &State);
 
-            window.set_title(std::format(
-                "Rotation lab | {} | error {:.2e} | spin {} | arrow {} | Esc quits",
-                mode_name(lab.orientation().mode()),
-                lab.orientation().error(),
-                lab.spinning() ? "on" : "off",
-                lab.arrow_visible() ? "on" : "off"
-            ));
+            char Title[160];
+            snprintf(Title, sizeof(Title),
+                     "Bouncy | %s | damping %.1f | 1-4 milestone, Up/Down damping, R reset, Esc quits",
+                     Names[State.Milestone], GetDamping(&State));
+            SDL_SetWindowTitle(Platform.Window, Title);
 
-            window.swap_buffers();
+            SDL_GL_SwapWindow(Platform.Window);
         }
-    } catch (const std::exception& e) {
-        std::cerr << e.what() << '\n';
-        return 1;
     }
 
-    return 0;
+    PlatformClose(&Platform);
+    return ExitCode;
 }

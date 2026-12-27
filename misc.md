@@ -80,6 +80,10 @@ Notes:
 - Keep the physics in `core/`, so each milestone can be tested without a window.
 - Physics advances in fixed steps, not once per rendered frame.
 
+Run with `make run`. The mouse moves the anchor, keys 1-4 pick the milestone, Up/Down change damping, R resets, Esc quits. The rotation lab is now `make lab`.
+
+Code style for this phase is Handmade Hero: plain structs and free functions, fixed-size arrays, no STL containers or exceptions, and `main.cpp` includes the `sim/` files it needs (unity build).
+
 ## Phase 2: assets and skinning
 
 - Assimp: import models into plain data structures in `core/`, with no GL.
