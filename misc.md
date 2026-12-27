@@ -12,31 +12,7 @@ Three parts, with one direction of dependency: `main.cpp` → `sim/` → `core/`
 - `sim/`: everything that touches the screen. Owns the SDL3 window, input, OpenGL context, shaders, buffers, and draw calls. Takes data from `core/` and draws it.
 - `main.cpp`: creates the window and renderer, runs the fixed-timestep loop, and passes input from `sim/` to `core/`.
 
-Folder layout:
-
-```
-bouncy/
-├── Makefile
-├── .clangd               editor settings (explicit compiler flags)
-├── main.cpp              phase 1 physics program
-├── lab_main.cpp          rotation lab program
-├── misc.md               plan notes
-├── glad-build/           glad loader sources (generated)
-├── core/                 math and physics, no SDL / GL / glad
-│   ├── base.h            types, macros, arena, input
-│   ├── math.h            v3, mat3, mat4, quat
-│   ├── geometry.h        line segments
-│   ├── game.h            phase 1 milestones
-│   ├── lab.h             rotation lab state
-│   ├── physics/          spring, particle, chain
-│   └── collision/        sphere
-├── sim/                  SDL3 and OpenGL
-│   ├── platform.cpp      window, input, timing
-│   ├── renderer.cpp      points and lines
-│   └── game_draw.cpp / lab_draw.cpp
-├── tests/                test_<topic>.cpp, using assert
-└── build/                Make output (git-ignored)
-```
+Folder layout and how to read the code: see `ARCHITECTURE.md`.
 
 Build and run:
 
@@ -47,17 +23,17 @@ Build and run:
 
 Rules:
 
-- `core/` never includes SDL, glad, or GL. Check with `grep -rn "SDL\|glad\|GL" core/`, which should print nothing.
+- `core/` never includes anything from `sim/`, SDL, glad or GL, and knows nothing about keys, cameras or colors.
 - `sim/` is the only place with SDL or GL calls.
-- All math is in `core/math.h`: plain structs and free functions.
-- Tests cover `core/`: each `test_<topic>.cpp` is its own executable and uses `core` only.
-- Add folders when a phase needs them (`integrators/`, `forces/`, `collision/`, `rigid/`). Don't create empty ones.
+- All math is in `core/math/`: plain structs and free functions.
+- Each `test_<topic>.cpp` is its own executable and needs no window.
+- Add folders when a phase needs them (`rigid/`, for example). Don't create empty ones.
 
 ## Phase 0: window and triangle (done)
 
-- SDL3 window with an OpenGL 3.3 core context (`sim/platform.cpp`)
-- glad loader, using `SDL_GL_GetProcAddress` (`sim/platform.cpp`)
-- shader pipeline (`sim/renderer.cpp`)
+- SDL3 window with an OpenGL 3.3 core context (`sim/platform/window.cpp`)
+- glad loader, using `SDL_GL_GetProcAddress` (`sim/platform/window.cpp`)
+- shader pipeline (`sim/render/lines.cpp`)
 - main loop in `main.cpp`
 
 ## Phase 1: physics on primitives
@@ -80,9 +56,9 @@ Notes:
 - Keep the physics in `core/`, so each milestone can be tested without a window.
 - Physics advances in fixed steps, not once per rendered frame.
 
-Run with `make run`. The mouse moves the anchor, keys 1-4 pick the milestone, Up/Down change damping, R resets, Esc quits. The rotation lab is now `make lab`.
+Run with `make run`. The mouse moves the anchor, keys 1-4 pick the milestone, Up/Down change damping, R resets, H hides the math, -/= resize its text, Esc quits. The rotation lab is now `make lab`.
 
-Code style is Handmade Hero: plain structs and free functions, fixed-size arrays and arenas, no classes, STL containers or exceptions, and each program is a unity build. Include library headers before `core/base.h`, because its `internal` macro breaks them.
+Code style is Handmade Hero: plain structs and free functions, fixed-size arrays and arenas, no classes, STL containers or exceptions, and each program is a unity build. Include library headers before `core/utils/types.h`, because its `internal` macro breaks them.
 
 ## Phase 2: assets and skinning
 
