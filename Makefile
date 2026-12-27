@@ -6,7 +6,7 @@ C_FLAGS    ?= -std=c11 -Wall -Wextra -O2 -g -Iglad-build/include
 LDLIBS     := -lGL -ldl $(shell pkg-config --libs sdl3)
 
 BUILD    := build
-# Both programs are unity builds: one translation unit each, plus glad.
+# The programs are unity builds: one translation unit each, plus glad.
 TEST_SRC := $(wildcard tests/test_*.cpp)
 TEST_BIN := $(patsubst tests/%.cpp,$(BUILD)/%,$(TEST_SRC))
 
@@ -30,9 +30,15 @@ $(BUILD)/lab_main.o: lab_main.cpp | $(BUILD)
 $(BUILD)/rotation_lab: $(BUILD)/lab_main.o $(BUILD)/glad.o
 	$(CXX) $(SIM_FLAGS) $^ -o $@ $(LDLIBS)
 
+$(BUILD)/sandbox_main.o: sandbox_main.cpp | $(BUILD)
+	$(CXX) $(SIM_FLAGS) -MMD -MP -c $< -o $@
+
+$(BUILD)/particle_sandbox: $(BUILD)/sandbox_main.o $(BUILD)/glad.o
+	$(CXX) $(SIM_FLAGS) $^ -o $@ $(LDLIBS)
+
 tests: $(TEST_BIN)
 
-$(BUILD)/test_%: tests/test_%.cpp $(wildcard core/*.h core/*/*.h) | $(BUILD)
+$(BUILD)/test_%: tests/test_%.cpp $(wildcard core/*/*.h sim/*/*.h sim/*/*.cpp) | $(BUILD)
 	$(CXX) $(CORE_FLAGS) $< -o $@
 
 test: tests
@@ -44,8 +50,11 @@ run: all
 lab: $(BUILD)/rotation_lab
 	./$(BUILD)/rotation_lab
 
+sandbox: $(BUILD)/particle_sandbox
+	./$(BUILD)/particle_sandbox
+
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all tests test run lab clean
+.PHONY: all tests test run lab sandbox clean
 -include $(wildcard $(BUILD)/*.d)
