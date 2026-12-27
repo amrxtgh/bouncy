@@ -1,5 +1,5 @@
 #pragma once
-#include "core/base.h"
+#include "core/utils/types.h"
 
 // A unit mass on a damped spring along one axis, pulled toward an anchor.
 struct spring

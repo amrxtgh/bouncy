@@ -2,7 +2,8 @@
 #include <cmath>
 #include <iostream>
 
-#include "core/lab.h"
+#include "core/scenes/lab.h"
+#include "sim/lab/controls.cpp"
 
 static bool same_mat(const mat3& a, const mat3& b) {
     for (int row = 0; row < 3; ++row) {
@@ -19,6 +20,8 @@ static bool same_vec(v3 a, v3 b) {
     return NearlyEqual(a.x, b.x) && NearlyEqual(a.y, b.y) && NearlyEqual(a.z, b.z);
 }
 
+static lab_view shown = {};
+
 static lab_state new_lab(void) {
     lab_state lab;
     InitializeLab(&lab);
@@ -30,12 +33,12 @@ static void press(lab_state* lab, key k) {
     app_input input = {};
     input.Keys[k].EndedDown = true;
     input.Keys[k].HalfTransitionCount = 1;
-    UpdateLab(lab, &input, 0.0);
+    UpdateLab(lab, &shown, &input, 0.0);
 }
 
 static void step_time(lab_state* lab, f64 dt) {
     app_input input = {};
-    UpdateLab(lab, &input, dt);
+    UpdateLab(lab, &shown, &input, dt);
 }
 
 int main() {
@@ -107,11 +110,21 @@ int main() {
 
     // Arrow toggle, mode switch, and reset
     press(&lab, Key_V);
-    assert(lab.ArrowHidden);
+    assert(shown.ArrowHidden);
     press(&lab, Key_Q);
     assert(lab.Mode == Rotation_Quaternion);
     press(&lab, Key_R);
     assert(same_mat(GetRotation(&lab), Identity3()));
+
+    // The recorded step reproduces the current rotation from the one before it
+    const f64 radians_step = Radians(30.0);
+    lab_state stepped = new_lab();
+    RotateOrientation(&stepped, x_axis, radians_step);
+    RotateOrientation(&stepped, y_axis, radians_step);
+    assert(stepped.HasStep);
+    assert(same_mat(AxisAngle3(stepped.StepAxis, stepped.StepAngle) * stepped.MatrixBefore, stepped.Matrix));
+    ResetOrientation(&stepped);
+    assert(!stepped.HasStep);
 
     std::cout << "Orientation tests passed!\n";
     return 0;

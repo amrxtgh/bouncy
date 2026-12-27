@@ -1,10 +1,9 @@
 #pragma once
-#include "core/base.h"
-#include "core/math.h"
+#include "core/utils/types.h"
+#include "core/math/math.h"
 
 // The rotation lab. Input and time come in; nothing here touches the screen.
 
-#define LAB_KEY_STEP Radians(10.0)
 #define LAB_SPIN_RATE Radians(45.0)
 
 enum rotation_mode
@@ -21,28 +20,21 @@ struct lab_state
     quat Quat;
 
     b32 Spinning;
-    b32 ArrowHidden;
-};
 
-struct camera
-{
-    v3 Eye;
-    v3 Target;
-    v3 Up;
-    f64 FovY;
-    f64 Aspect;
-    f64 Near;
-    f64 Far;
+    // The latest step and the value it started from, for the math panel.
+    b32 HasStep;
+    v3 StepAxis;
+    f64 StepAngle;
+    mat3 MatrixBefore;
+    quat QuatBefore;
 };
-
-inline mat4 ViewMatrix(camera Camera) {return LookAt(Camera.Eye, Camera.Target, Camera.Up);}
-inline mat4 ProjectionMatrix(camera Camera) {return Perspective(Camera.FovY, Camera.Aspect, Camera.Near, Camera.Far);}
 
 inline void
 ResetOrientation(lab_state *Lab)
 {
     Lab->Matrix = Identity3();
     Lab->Quat = IdentityQuat();
+    Lab->HasStep = false;
 }
 
 inline void
@@ -73,6 +65,7 @@ SetRotationMode(lab_state *Lab, rotation_mode Mode)
             Lab->Matrix = ToMat3(Lab->Quat);
         }
         Lab->Mode = Mode;
+        Lab->HasStep = false;
     }
 }
 
@@ -80,6 +73,12 @@ SetRotationMode(lab_state *Lab, rotation_mode Mode)
 inline void
 RotateOrientation(lab_state *Lab, v3 Axis, f64 Angle)
 {
+    Lab->HasStep = true;
+    Lab->StepAxis = Axis;
+    Lab->StepAngle = Angle;
+    Lab->MatrixBefore = Lab->Matrix;
+    Lab->QuatBefore = Lab->Quat;
+
     if(Lab->Mode == Rotation_Matrix)
     {
         Lab->Matrix = AxisAngle3(Axis, Angle) * Lab->Matrix;
@@ -118,19 +117,8 @@ RotationError(lab_state *Lab)
 }
 
 inline void
-UpdateLab(lab_state *Lab, app_input *Input, f64 dt)
+StepLab(lab_state *Lab, f64 dt)
 {
-    button_state *Keys = Input->Keys;
-
-    if(WasPressed(Keys[Key_X])) {RotateOrientation(Lab, {1.0, 0.0, 0.0}, LAB_KEY_STEP);}
-    if(WasPressed(Keys[Key_Y])) {RotateOrientation(Lab, {0.0, 1.0, 0.0}, LAB_KEY_STEP);}
-    if(WasPressed(Keys[Key_Z])) {RotateOrientation(Lab, {0.0, 0.0, 1.0}, LAB_KEY_STEP);}
-    if(WasPressed(Keys[Key_R])) {ResetOrientation(Lab);}
-    if(WasPressed(Keys[Key_M])) {SetRotationMode(Lab, Rotation_Matrix);}
-    if(WasPressed(Keys[Key_Q])) {SetRotationMode(Lab, Rotation_Quaternion);}
-    if(WasPressed(Keys[Key_Space])) {Lab->Spinning = !Lab->Spinning;}
-    if(WasPressed(Keys[Key_V])) {Lab->ArrowHidden = !Lab->ArrowHidden;}
-
     if(Lab->Spinning)
     {
         RotateOrientation(Lab, {0.0, 1.0, 0.0}, LAB_SPIN_RATE * dt);

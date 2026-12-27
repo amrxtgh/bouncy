@@ -1,7 +1,7 @@
 #include <cassert>
 #include <iostream>
 
-#include "core/math.h"
+#include "core/math/math.h"
 
 static bool same_vec(v3 a, v3 b) {
     return NearlyEqual(a.x, b.x) && NearlyEqual(a.y, b.y) && NearlyEqual(a.z, b.z);

@@ -1,6 +1,6 @@
 #pragma once
-#include "core/base.h"
-#include "core/math.h"
+#include "core/utils/types.h"
+#include "core/math/math.h"
 
 // A Verlet particle: velocity is implied by the current and previous positions.
 struct particle

@@ -1,12 +1,11 @@
-// Draws the rotation lab. Included by lab_main.cpp.
+// Draws the rotation lab.
 #include <glad/gl.h>
 #include <SDL3/SDL.h>
 
-#include "core/lab.h"
-#include "sim/renderer.cpp"
-
-global_variable const color ColorGreen = {0.30f, 1.00f, 0.30f};
-global_variable const color ColorBlue = {0.30f, 0.50f, 1.00f};
+#include "core/scenes/lab.h"
+#include "sim/lab/controls.cpp"
+#include "sim/render/camera.h"
+#include "sim/render/lines.cpp"
 
 // Built once, in an arena that lives as long as the program.
 struct lab_geometry
@@ -33,7 +32,7 @@ MakeLabGeometry(arena *Arena)
 }
 
 internal void
-DrawLab(renderer *Renderer, lab_geometry *Geometry, lab_state *Lab, camera Camera, viewport View)
+DrawLab(renderer *Renderer, lab_geometry *Geometry, lab_state *Lab, lab_view *Shown, camera Camera, viewport View)
 {
     BeginFrame(Renderer, View, true);
 
@@ -46,7 +45,7 @@ DrawLab(renderer *Renderer, lab_geometry *Geometry, lab_state *Lab, camera Camer
 
     SetTransform(Renderer, ViewProjection * ToMat4(GetRotation(Lab)));
     DrawSegments(Renderer, Geometry->Cube.Segments, Geometry->Cube.Count, ColorWhite);
-    if(!Lab->ArrowHidden)
+    if(!Shown->ArrowHidden)
     {
         DrawSegments(Renderer, Geometry->Arrow.Segments, Geometry->Arrow.Count, ColorYellow);
     }

@@ -1,9 +1,11 @@
-// Window, GL context, input and timing. Included by main.cpp and lab_main.cpp.
+// Window, GL context, input and timing.
 #pragma once
 #include <glad/gl.h>
 #include <SDL3/SDL.h>
 
-#include "core/base.h"
+#include "core/utils/types.h"
+#include "sim/platform/input.h"
+#include "sim/render/viewport.h"
 
 // After a stall, drop time instead of running a long burst of steps.
 #define MAX_FRAME_TIME 0.25
@@ -14,12 +16,6 @@ struct platform
     SDL_GLContext Context;
     Uint64 LastCounter;
     char Title[160];
-};
-
-// In pixels, centred in the window.
-struct viewport
-{
-    int X, Y, Width, Height;
 };
 
 internal GLADapiproc
@@ -131,8 +127,15 @@ PlatformProcessInput(platform *Platform, app_input *Input, viewport View)
         SDLK_1, SDLK_2, SDLK_3, SDLK_4,
         SDLK_UP, SDLK_DOWN,
         SDLK_X, SDLK_Y, SDLK_Z,
-        SDLK_R, SDLK_M, SDLK_Q, SDLK_V,
+        SDLK_R, SDLK_M, SDLK_Q, SDLK_V, SDLK_H,
+        SDLK_MINUS, SDLK_EQUALS,
         SDLK_SPACE,
+        SDLK_LEFT, SDLK_RIGHT,
+        SDLK_N, SDLK_F, SDLK_B, SDLK_TAB,
+        SDLK_LEFTBRACKET, SDLK_RIGHTBRACKET,
+        SDLK_G, SDLK_W, SDLK_D, SDLK_A,
+        SDLK_K, SDLK_I, SDLK_C, SDLK_P,
+        SDLK_COMMA, SDLK_PERIOD,
         SDLK_ESCAPE,
     };
 

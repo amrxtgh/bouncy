@@ -1,7 +1,7 @@
 #pragma once
-#include "core/base.h"
+#include "core/utils/types.h"
 #include "core/collision/sphere.h"
-#include "core/math.h"
+#include "core/math/math.h"
 #include "core/physics/particle.h"
 
 #define MAX_CHAIN_PARTICLES 20

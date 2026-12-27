@@ -1,12 +1,18 @@
 // Unity build: the platform and drawing code are included here.
-// Library headers come first, so the macros in core/base.h cannot rewrite them.
+// Library headers come first, so the macros in core/utils/types.h cannot rewrite them.
 #include <glad/gl.h>
 #include <SDL3/SDL.h>
 #include <stdio.h>
 
 
-#include "core/game.h"
-#include "sim/game_draw.cpp"
+#include "core/scenes/game.h"
+#include "core/utils/arena.h"
+#include "core/utils/timestep.h"
+#include "sim/common/hud_controls.cpp"
+#include "sim/game/controls.cpp"
+#include "sim/game/draw.cpp"
+#include "sim/game/panel.cpp"
+#include "sim/platform/window.cpp"
 
 #define PHYSICS_DT (1.0 / 60.0)
 
@@ -16,6 +22,8 @@ main(void)
     local_persist game_state State;
     local_persist app_input Input;
     local_persist renderer Renderer;
+    local_persist text_renderer Text;
+    b32 HideMath = false;
     local_persist u8 FrameMemory[64 * 1024];
     arena FrameArena = MakeArena(FrameMemory, sizeof(FrameMemory));
     platform Platform = {};
@@ -24,6 +32,7 @@ main(void)
     if(PlatformOpen(&Platform, "Bouncy", 800, 600) && InitializeRenderer(&Renderer))
     {
         ExitCode = 0;
+        InitializeText(&Text);
         InitializeGame(&State);
 
         const char *Names[Milestone_Count] =
@@ -44,19 +53,23 @@ main(void)
                 break;
             }
             HandleInput(&State, &Input);
+            HandlePanelKeys(&Text, &HideMath, &Input);
 
-            Accumulator += PlatformFrameTime(&Platform);
-            while(Accumulator >= PHYSICS_DT)
+            u32 Steps = StepsDue(&Accumulator, PlatformFrameTime(&Platform), PHYSICS_DT);
+            for(u32 Step = 0; Step < Steps; ++Step)
             {
                 StepGame(&State, PHYSICS_DT);
-                Accumulator -= PHYSICS_DT;
             }
 
             DrawGame(&Renderer, &State, View, &FrameArena);
+            if(!HideMath)
+            {
+                DrawGameMath(&Text, &State, PlatformViewport(&Platform, 0.0), PHYSICS_DT);
+            }
 
             char Title[160];
             snprintf(Title, sizeof(Title),
-                     "Bouncy | %s | damping %.1f | 1-4 milestone, Up/Down damping, R reset, Esc quits",
+                     "Bouncy | %s | damping %.1f | 1-4 milestone, Up/Down damping, R reset, H math, -/= text size, Esc quits",
                      Names[State.Milestone], GetDamping(&State));
             PlatformSetTitle(&Platform, Title);
 

@@ -1,7 +1,8 @@
 #include <math.h>
 #include <stdio.h>
 
-#include "core/game.h"
+#include "core/scenes/game.h"
+#include "sim/game/controls.cpp"
 
 #define DT (1.0 / 60.0)
 

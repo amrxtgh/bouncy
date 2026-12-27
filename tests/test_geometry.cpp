@@ -2,8 +2,8 @@
 #include <cmath>
 #include <iostream>
 
-#include "core/geometry.h"
-#include "core/lab.h"
+#include "sim/render/camera.h"
+#include "sim/render/shapes.h"
 
 static bool same_vec(v3 a, v3 b) {
     return NearlyEqual(a.x, b.x) && NearlyEqual(a.y, b.y) && NearlyEqual(a.z, b.z);

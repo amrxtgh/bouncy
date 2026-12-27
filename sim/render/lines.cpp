@@ -1,10 +1,12 @@
-// Draws points and lines. Included by main.cpp and lab_main.cpp.
+// Draws points and lines.
 #pragma once
 #include <glad/gl.h>
 #include <SDL3/SDL.h>
 
-#include "core/geometry.h"
-#include "sim/platform.cpp"
+#include "core/math/math.h"
+#include "sim/render/gl.h"
+#include "sim/render/shapes.h"
+#include "sim/render/viewport.h"
 
 #define MAX_VERTICES 512
 
@@ -20,25 +22,6 @@ struct renderer
     f32 Vertices[3 * MAX_VERTICES];
     u32 VertexCount;
 };
-
-struct color
-{
-    f32 R, G, B;
-};
-
-global_variable const color ColorGrey = {0.35f, 0.35f, 0.40f};
-global_variable const color ColorRed = {1.00f, 0.30f, 0.30f};
-global_variable const color ColorWhite = {0.95f, 0.95f, 0.95f};
-global_variable const color ColorYellow = {1.00f, 0.85f, 0.20f};
-
-internal GLuint
-CompileShader(GLenum Type, const char *Source)
-{
-    GLuint Shader = glCreateShader(Type);
-    glShaderSource(Shader, 1, &Source, 0);
-    glCompileShader(Shader);
-    return Shader;
-}
 
 internal b32
 InitializeRenderer(renderer *Renderer)

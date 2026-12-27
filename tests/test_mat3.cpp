@@ -1,7 +1,7 @@
 #include <cassert>
 #include <iostream>
 
-#include "core/math.h"
+#include "core/math/math.h"
 
 static bool same_mat(const mat3& a, const mat3& b) {
     for (int row = 0; row < 3; ++row) {

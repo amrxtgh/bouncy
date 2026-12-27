@@ -3,7 +3,7 @@
 #include <cmath>
 #include <iostream>
 
-#include "core/math.h"
+#include "core/math/math.h"
 
 static std::array<f64, 4> transform4(const mat4& M, const std::array<f64, 4>& in) {
     std::array<f64, 4> out{};

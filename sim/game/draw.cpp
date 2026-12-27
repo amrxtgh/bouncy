@@ -1,9 +1,9 @@
-// Draws the game state. Included by main.cpp.
+// Draws the game state.
 #include <glad/gl.h>
 #include <SDL3/SDL.h>
 
-#include "core/game.h"
-#include "sim/renderer.cpp"
+#include "core/scenes/game.h"
+#include "sim/render/lines.cpp"
 
 // Three circles around the centre, one in each coordinate plane.
 internal void
