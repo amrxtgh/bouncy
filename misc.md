@@ -18,23 +18,23 @@ Folder layout:
 bouncy/
 ├── Makefile
 ├── .clangd               editor settings (explicit compiler flags)
-├── main.cpp              wires sim/ and core/ into the main loop
+├── main.cpp              phase 1 physics program
+├── lab_main.cpp          rotation lab program
 ├── misc.md               plan notes
 ├── glad-build/           glad loader sources (generated)
-├── core/                 pure C++: math and physics, no SDL / GL / glad
-│   └── math/
-│       ├── math_utils.h
-│       ├── vec3.h
-│       ├── mat3.h
-│       └── quat.h
-├── sim/                  SDL3 window, input, OpenGL rendering
-│   ├── window.h / .cpp
-│   └── renderer.h / .cpp
-├── tests/
-│   ├── check.h           empty for now; tests use assert
-│   ├── test_vec3.cpp
-│   ├── test_mat3.cpp
-│   └── test_quat.cpp
+├── core/                 math and physics, no SDL / GL / glad
+│   ├── base.h            types, macros, arena, input
+│   ├── math.h            v3, mat3, mat4, quat
+│   ├── geometry.h        line segments
+│   ├── game.h            phase 1 milestones
+│   ├── lab.h             rotation lab state
+│   ├── physics/          spring, particle, chain
+│   └── collision/        sphere
+├── sim/                  SDL3 and OpenGL
+│   ├── platform.cpp      window, input, timing
+│   ├── renderer.cpp      points and lines
+│   └── game_draw.cpp / lab_draw.cpp
+├── tests/                test_<topic>.cpp, using assert
 └── build/                Make output (git-ignored)
 ```
 
@@ -49,15 +49,15 @@ Rules:
 
 - `core/` never includes SDL, glad, or GL. Check with `grep -rn "SDL\|glad\|GL" core/`, which should print nothing.
 - `sim/` is the only place with SDL or GL calls.
-- Header-only math for now: one `.h` per type. Include as `"core/math/vec3.h"`.
-- Tests mirror `core/`: one `test_<name>.cpp` per header, each built as its own executable and linked against `core` only.
+- All math is in `core/math.h`: plain structs and free functions.
+- Tests cover `core/`: each `test_<topic>.cpp` is its own executable and uses `core` only.
 - Add folders when a phase needs them (`integrators/`, `forces/`, `collision/`, `rigid/`). Don't create empty ones.
 
 ## Phase 0: window and triangle (done)
 
-- SDL3 window with an OpenGL 3.3 core context (`sim/window`)
-- glad loader, using `SDL_GL_GetProcAddress` (`sim/window`)
-- triangle and shader pipeline (`sim/renderer`)
+- SDL3 window with an OpenGL 3.3 core context (`sim/platform.cpp`)
+- glad loader, using `SDL_GL_GetProcAddress` (`sim/platform.cpp`)
+- shader pipeline (`sim/renderer.cpp`)
 - main loop in `main.cpp`
 
 ## Phase 1: physics on primitives
@@ -82,7 +82,7 @@ Notes:
 
 Run with `make run`. The mouse moves the anchor, keys 1-4 pick the milestone, Up/Down change damping, R resets, Esc quits. The rotation lab is now `make lab`.
 
-Code style for this phase is Handmade Hero: plain structs and free functions, fixed-size arrays, no STL containers or exceptions, and `main.cpp` includes the `sim/` files it needs (unity build).
+Code style is Handmade Hero: plain structs and free functions, fixed-size arrays and arenas, no classes, STL containers or exceptions, and each program is a unity build. Include library headers before `core/base.h`, because its `internal` macro breaks them.
 
 ## Phase 2: assets and skinning
 
