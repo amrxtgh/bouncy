@@ -1,5 +1,5 @@
 #include <cassert>
-#include <iostream>
+#include <stdio.h>
 
 #include "core/math/math.h"
 
@@ -43,6 +43,6 @@ int main() {
     assert(NearlyEqual(Length(unit), 1.0));
     assert(same_vec(Normalize(v3{0.0, 0.0, 0.0}), v3{0.0, 0.0, 0.0}));
 
-    std::cout << "v3 tests passed!\n";
+    printf("v3 tests passed!\n");
     return 0;
 }

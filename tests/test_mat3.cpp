@@ -1,5 +1,6 @@
 #include <cassert>
-#include <iostream>
+#include <initializer_list>
+#include <stdio.h>
 
 #include "core/math/math.h"
 
@@ -115,6 +116,6 @@ int main() {
     assert(same_mat(A * I, A));
     assert(same_mat((A * B) * R, A * (B * R)));
 
-    std::cout << "mat3 tests passed!\n";
+    printf("mat3 tests passed!\n");
     return 0;
 }

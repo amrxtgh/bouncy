@@ -1,6 +1,6 @@
 #include <cassert>
 #include <cmath>
-#include <iostream>
+#include <stdio.h>
 
 #include "core/scenes/lab.h"
 #include "sim/lab/controls.cpp"
@@ -126,6 +126,6 @@ int main() {
     ResetOrientation(&stepped);
     assert(!stepped.HasStep);
 
-    std::cout << "Orientation tests passed!\n";
+    printf("Orientation tests passed!\n");
     return 0;
 }

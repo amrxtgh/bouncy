@@ -1,5 +1,5 @@
 #include <cassert>
-#include <iostream>
+#include <stdio.h>
 
 #include "core/math/math.h"
 
@@ -93,6 +93,6 @@ int main() {
     const quat recovered = QuatFromMat3(ToMat3(original));
     assert(same_vec(Rotate(recovered, probe), Rotate(original, probe)));
 
-    std::cout << "Quat tests passed!\n";
+    printf("Quat tests passed!\n");
     return 0;
 }

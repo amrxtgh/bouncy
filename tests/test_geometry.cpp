@@ -1,6 +1,7 @@
 #include <cassert>
 #include <cmath>
-#include <iostream>
+#include <initializer_list>
+#include <stdio.h>
 
 #include "sim/render/camera.h"
 #include "sim/render/shapes.h"
@@ -87,6 +88,6 @@ int main() {
         }
     }
 
-    std::cout << "Geometry tests passed!\n";
+    printf("Geometry tests passed!\n");
     return 0;
 }
