@@ -143,6 +143,7 @@ PlatformProcessInput(platform *Platform, app_input *Input, viewport View)
     {
         Input->Keys[Index].HalfTransitionCount = 0;
     }
+    Input->MouseLeft.HalfTransitionCount = 0;
 
     SDL_Event Event;
     while(SDL_PollEvent(&Event))
@@ -164,6 +165,15 @@ PlatformProcessInput(platform *Platform, app_input *Input, viewport View)
                     {
                         ProcessKey(&Input->Keys[Index], Event.key.down);
                     }
+                }
+            } break;
+
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP:
+            {
+                if(Event.button.button == SDL_BUTTON_LEFT)
+                {
+                    ProcessKey(&Input->MouseLeft, Event.button.down);
                 }
             } break;
         }

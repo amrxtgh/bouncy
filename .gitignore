@@ -3,3 +3,5 @@ bouncy
 *.o
 build/
 .vscode/
+# Downloaded models
+models/

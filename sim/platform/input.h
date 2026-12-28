@@ -39,6 +39,7 @@ struct app_input
     // From -1 to 1 across the view, with y pointing up.
     f64 MouseX;
     f64 MouseY;
+    button_state MouseLeft;
 
     b32 QuitRequested;
     button_state Keys[Key_Count];
