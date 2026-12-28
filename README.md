@@ -1,7 +1,8 @@
 # Bouncy
 
 Jiggle physics from scratch: hair, tails, ears and skirts that swing when a character moves.
-Written in plain C++ with SDL3 and OpenGL, without a game engine or a physics library.
+Written in C-style C++ (Handmade Hero style: plain structs, free functions, arenas and unity
+builds) with SDL3 and OpenGL, without a game engine or a physics library.
 
 ![A fox hopping, turning and being dragged around, next to the bones that move it](docs/media/character.gif)
 
@@ -13,7 +14,8 @@ ponytail), and blue is what the bones bump into.
 
 ## Try it
 
-You need a C++23 compiler, `make`, `pkg-config`, SDL3 (3.4 or newer) and Assimp. On Arch:
+You need a C++ compiler (the Makefile passes `-std=c++23`), `make`, `pkg-config`, SDL3 (3.4 or
+newer) and Assimp. On Arch:
 
 ```sh
 sudo pacman -S base-devel sdl3 assimp

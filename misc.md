@@ -1,6 +1,6 @@
 # Bouncy: jiggle physics notes
 
-Real-time jiggle physics (hair, tails, chest, skirts) on a rigged character. C++23, SDL3 + glad, OpenGL 3.3 core.
+Real-time jiggle physics (hair, tails, chest, skirts) on a rigged character. C-style C++ (Handmade Hero style, compiled with `-std=c++23`), SDL3 + glad, OpenGL 3.3 core.
 
 Order: physics on primitives first, skinning second. A jiggle bug on a mesh is hard to see. A bug on a dot is obvious.
 
@@ -8,7 +8,7 @@ Order: physics on primitives first, skinning second. A jiggle bug on a mesh is h
 
 Three parts, with one direction of dependency: `main.cpp` → `sim/` → `core/`.
 
-- `core/`: math and physics. Plain C++. Never includes SDL, glad, or any GL header. Runs and tests from the terminal.
+- `core/`: math and physics. C-style C++, plain structs and free functions. Never includes SDL, glad, or any GL header. Runs and tests from the terminal.
 - `sim/`: everything that touches the screen. Owns the SDL3 window, input, OpenGL context, shaders, buffers, and draw calls. Takes data from `core/` and draws it.
 - `main.cpp`: creates the window and renderer, runs the fixed-timestep loop, and passes input from `sim/` to `core/`.
 
