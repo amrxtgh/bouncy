@@ -51,6 +51,34 @@ ToMat4(mat3 R)
     return Result;
 }
 
+inline mat4
+Translation(v3 T)
+{
+    mat4 Result = Identity4();
+    Result.E[0][3] = T.x;
+    Result.E[1][3] = T.y;
+    Result.E[2][3] = T.z;
+    return Result;
+}
+
+// The point the matrix moves the origin to.
+inline v3
+Origin(mat4 A)
+{
+    v3 Result = {A.E[0][3], A.E[1][3], A.E[2][3]};
+    return Result;
+}
+
+// A must be affine: its last row is 0 0 0 1.
+inline v3
+TransformPoint(mat4 A, v3 P)
+{
+    v3 Result = {A.E[0][0]*P.x + A.E[0][1]*P.y + A.E[0][2]*P.z + A.E[0][3],
+                 A.E[1][0]*P.x + A.E[1][1]*P.y + A.E[1][2]*P.z + A.E[1][3],
+                 A.E[2][0]*P.x + A.E[2][1]*P.y + A.E[2][2]*P.z + A.E[2][3]};
+    return Result;
+}
+
 // FovY is in radians. Maps the view frustum to the clip cube, -1..1 on each axis.
 inline mat4
 Perspective(f64 FovY, f64 Aspect, f64 Near, f64 Far)

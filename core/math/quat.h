@@ -121,6 +121,36 @@ QuatFromMat3(mat3 R)
     return Result;
 }
 
+// A unit vector at right angles to the unit vector A.
+inline v3
+AnyPerpendicular(v3 A)
+{
+    v3 Other = (fabs(A.x) < 0.9) ? v3{1.0, 0.0, 0.0} : v3{0.0, 1.0, 0.0};
+    return Normalize(Cross(A, Other));
+}
+
+// The shortest rotation that turns the unit vector A into the unit vector B.
+inline quat
+RotationBetween(v3 A, v3 B)
+{
+    quat Result;
+
+    f64 d = Inner(A, B);
+    if(d < -1.0 + 1e-9)
+    {
+        // Opposite vectors: half a turn about any axis at right angles.
+        v3 Axis = AnyPerpendicular(A);
+        Result = {0.0, Axis.x, Axis.y, Axis.z};
+    }
+    else
+    {
+        // (1 + cos t, sin t * axis) points the same way as (cos t/2, sin t/2 * axis).
+        v3 c = Cross(A, B);
+        Result = Normalize(quat{1.0 + d, c.x, c.y, c.z});
+    }
+    return Result;
+}
+
 inline quat
 Slerp(quat A, quat B, f64 t)
 {
