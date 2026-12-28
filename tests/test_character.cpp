@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "core/assets/import.h"
+#include "core/utils/file.h"
 #include "core/scenes/character.h"
 #include "sim/character/controls.cpp"
 

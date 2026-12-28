@@ -1,8 +1,29 @@
-CXX        ?= g++
-CC         ?= gcc
-CORE_FLAGS ?= -std=c++23 -Wall -Wextra -O2 -g -I.
+# Builds are made to be quick: no optimization, all cores, and ccache and a fast linker if
+# they are installed. The programs still use only a small part of each frame.
+# "make RELEASE=1 ..." builds with -O2 instead, into build/release.
+ifdef RELEASE
+OPT   := -O2
+BUILD := build/release
+else
+OPT   := -O0
+BUILD := build
+endif
+
+# An explicit -j wins, and "clean" must finish before anything else starts.
+ifeq ($(filter clean,$(MAKECMDGOALS))$(filter -j%,$(MAKEFLAGS)),)
+MAKEFLAGS += -j$(shell nproc)
+endif
+
+CXX    ?= g++
+CC     ?= gcc
+CCACHE := $(shell command -v ccache)
+LINKER := $(shell for l in mold lld gold; do command -v ld.$$l >/dev/null && echo $$l && break; done)
+# The code needs nothing newer than C++11, and newer standards make <math.h> much bigger.
+CORE_FLAGS ?= -std=c++11 -Wall -Wextra $(OPT) -g -I.
 SIM_FLAGS  := $(CORE_FLAGS) -Iglad-build/include $(shell pkg-config --cflags sdl3)
-C_FLAGS    ?= -std=c11 -Wall -Wextra -O2 -g -Iglad-build/include
+# glad only looks up functions once, so there is nothing to optimize.
+C_FLAGS    ?= -std=c11 -Wall -Wextra -O0 -Iglad-build/include
+LDFLAGS    += $(if $(LINKER),-fuse-ld=$(LINKER))
 LDLIBS     := -lGL -ldl $(shell pkg-config --libs sdl3)
 
 # Only the character program and its test need Assimp. Everything else builds without it.
@@ -22,52 +43,62 @@ $(SEED_SAN):  SHA := 624d0d554bc205bbdc33e22a68a2c3c20edebb3e573011ead8878a65e53
 
 # The model that "make character" opens.
 MODEL ?= $(LONG_HAIR)
+DEMO  := build/demo.vrm
 
-BUILD    := build
-# The programs are unity builds: one translation unit each, plus glad.
+# The programs are unity builds: one translation unit each, plus glad and, for the
+# character, the Assimp importer.
+PROGRAM_OBJ := $(patsubst %,$(BUILD)/%.o,main lab_main sandbox_main character_main)
 TEST_SRC := $(wildcard tests/test_*.cpp)
 ifneq ($(HAVE_ASSIMP),yes)
 TEST_SRC := $(filter-out tests/test_character.cpp,$(TEST_SRC))
 endif
-TEST_BIN := $(patsubst tests/%.cpp,$(BUILD)/%,$(TEST_SRC))
+TEST_OBJ := $(patsubst tests/%.cpp,$(BUILD)/%.o,$(TEST_SRC))
+TEST_BIN := $(TEST_OBJ:.o=)
 
 all: $(BUILD)/bouncy
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/glad.o: glad-build/src/gl.c | $(BUILD)
-	$(CC) $(C_FLAGS) -c $< -o $@
+# The compiler writes down which headers each object used (-MMD), so a change rebuilds only
+# what needs it. A change to the Makefile rebuilds everything, because the flags are in it.
+$(PROGRAM_OBJ): $(BUILD)/%.o: %.cpp Makefile | $(BUILD)
+	$(CCACHE) $(CXX) $(SIM_FLAGS) -MMD -MP -c $< -o $@
 
-$(BUILD)/main.o: main.cpp | $(BUILD)
-	$(CXX) $(SIM_FLAGS) -MMD -MP -c $< -o $@
+$(BUILD)/import.o: core/assets/import.cpp Makefile | $(BUILD)
+	$(CCACHE) $(CXX) $(CORE_FLAGS) $(ASSIMP_CFLAGS) -MMD -MP -c $< -o $@
+
+$(TEST_OBJ): $(BUILD)/%.o: tests/%.cpp Makefile | $(BUILD)
+	$(CCACHE) $(CXX) $(CORE_FLAGS) -MMD -MP -c $< -o $@
+
+$(BUILD)/glad.o: glad-build/src/gl.c Makefile | $(BUILD)
+	$(CCACHE) $(CC) $(C_FLAGS) -c $< -o $@
 
 $(BUILD)/bouncy: $(BUILD)/main.o $(BUILD)/glad.o
-	$(CXX) $(SIM_FLAGS) $^ -o $@ $(LDLIBS)
-
-$(BUILD)/lab_main.o: lab_main.cpp | $(BUILD)
-	$(CXX) $(SIM_FLAGS) -MMD -MP -c $< -o $@
+	$(CXX) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
 $(BUILD)/rotation_lab: $(BUILD)/lab_main.o $(BUILD)/glad.o
-	$(CXX) $(SIM_FLAGS) $^ -o $@ $(LDLIBS)
-
-$(BUILD)/sandbox_main.o: sandbox_main.cpp | $(BUILD)
-	$(CXX) $(SIM_FLAGS) -MMD -MP -c $< -o $@
+	$(CXX) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
 $(BUILD)/particle_sandbox: $(BUILD)/sandbox_main.o $(BUILD)/glad.o
-	$(CXX) $(SIM_FLAGS) $^ -o $@ $(LDLIBS)
+	$(CXX) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+$(BUILD)/character: $(BUILD)/character_main.o $(BUILD)/import.o $(BUILD)/glad.o
+	$(CXX) $(LDFLAGS) $^ -o $@ $(LDLIBS) $(ASSIMP_LIBS)
+
+$(BUILD)/test_character: $(BUILD)/import.o | $(DEMO)
+$(BUILD)/test_character: TEST_LIBS := $(ASSIMP_LIBS)
+$(TEST_BIN): %: %.o
+	$(CXX) $(LDFLAGS) $^ -o $@ $(TEST_LIBS)
+
+# Checked first, so nothing is compiled or downloaded in vain.
+$(BUILD)/character_main.o $(BUILD)/import.o $(LONG_HAIR) $(SEED_SAN): | need_assimp
 
 need_assimp:
 ifneq ($(HAVE_ASSIMP),yes)
 	@echo "This needs Assimp, which pkg-config cannot find. On Arch: sudo pacman -S assimp"
 	@exit 1
 endif
-
-$(BUILD)/character_main.o: character_main.cpp | $(BUILD) need_assimp
-	$(CXX) $(SIM_FLAGS) $(ASSIMP_CFLAGS) -MMD -MP -c $< -o $@
-
-$(BUILD)/character: $(BUILD)/character_main.o $(BUILD)/glad.o
-	$(CXX) $(SIM_FLAGS) $^ -o $@ $(LDLIBS) $(ASSIMP_LIBS)
 
 # Moved into place only after the check, so a broken download is never used.
 $(LONG_HAIR) $(SEED_SAN):
@@ -77,20 +108,14 @@ $(LONG_HAIR) $(SEED_SAN):
 	mv $@.part $@
 
 # A small character for the tests, and for trying things without a download.
-$(BUILD)/make_demo_model: tools/make_demo_model.cpp $(wildcard core/math/*.h core/utils/*.h) | $(BUILD)
-	$(CXX) $(CORE_FLAGS) $< -o $@
+build/make_demo_model: tools/make_demo_model.cpp $(wildcard core/math/*.h core/utils/*.h)
+	mkdir -p build
+	$(CXX) $(CORE_FLAGS) $(LDFLAGS) $< -o $@
 
-$(BUILD)/demo.vrm: $(BUILD)/make_demo_model
+$(DEMO): build/make_demo_model
 	./$< $@
 
 tests: $(TEST_BIN)
-
-$(BUILD)/test_%: tests/test_%.cpp $(wildcard core/*/*.h sim/*/*.h sim/*/*.cpp) | $(BUILD)
-	$(CXX) $(CORE_FLAGS) $(TEST_CFLAGS) $< -o $@ $(TEST_LIBS)
-
-$(BUILD)/test_character: TEST_CFLAGS := $(ASSIMP_CFLAGS)
-$(BUILD)/test_character: TEST_LIBS := $(ASSIMP_LIBS)
-$(BUILD)/test_character: | need_assimp $(BUILD)/demo.vrm
 
 test: tests
 	@for t in $(TEST_BIN); do echo "== $$t"; $$t || exit 1; done
@@ -108,11 +133,11 @@ sandbox: $(BUILD)/particle_sandbox
 	./$(BUILD)/particle_sandbox
 
 # Only these models can be made; any other must exist already.
-character: $(BUILD)/character $(filter $(LONG_HAIR) $(SEED_SAN) $(BUILD)/demo.vrm,$(MODEL))
+character: $(BUILD)/character $(filter $(LONG_HAIR) $(SEED_SAN) $(DEMO),$(MODEL))
 	./$(BUILD)/character "$(MODEL)"
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf build
 
 .PHONY: all tests test run lab sandbox character need_assimp clean
 -include $(wildcard $(BUILD)/*.d)
