@@ -42,9 +42,7 @@ DrawSandbox(renderer *Renderer, sandbox_state *State, sandbox_view *Shown, orbit
 {
     BeginFrame(Renderer, View, true);
 
-    v3 Offset = {cos(Orbit->Pitch) * sin(Orbit->Yaw),
-                 sin(Orbit->Pitch),
-                 cos(Orbit->Pitch) * cos(Orbit->Yaw)};
+    v3 Offset = OrbitDirection(Orbit);
     // The field of view is fixed vertically, so step back when the window is narrow.
     f64 Aspect = (f64)View.Width / (f64)View.Height;
     v3 Eye = Orbit->Target + Offset * (Orbit->Distance / Minimum(1.0, Aspect));

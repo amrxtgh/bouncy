@@ -3,6 +3,7 @@
 #include <glad/gl.h>
 #include <SDL3/SDL.h>
 
+#include "core/collision/sphere.h"
 #include "core/math/math.h"
 #include "sim/render/gl.h"
 #include "sim/render/shapes.h"
@@ -75,6 +76,15 @@ InitializeRenderer(renderer *Renderer)
     return Linked;
 }
 
+// Makes this the active renderer again after another one has drawn.
+internal void
+UseRenderer(renderer *Renderer)
+{
+    glUseProgram(Renderer->Program);
+    glBindVertexArray(Renderer->VertexArray);
+    glBindBuffer(GL_ARRAY_BUFFER, Renderer->VertexBuffer);
+}
+
 internal void
 BeginFrame(renderer *Renderer, viewport View, b32 DepthTest)
 {
@@ -90,9 +100,7 @@ BeginFrame(renderer *Renderer, viewport View, b32 DepthTest)
         glDisable(GL_DEPTH_TEST);
     }
 
-    glUseProgram(Renderer->Program);
-    glBindVertexArray(Renderer->VertexArray);
-    glBindBuffer(GL_ARRAY_BUFFER, Renderer->VertexBuffer);
+    UseRenderer(Renderer);
 }
 
 internal void
@@ -140,4 +148,27 @@ DrawPoint(renderer *Renderer, v3 P, f32 Size, color Color)
     glPointSize(Size);
     PushVertex(Renderer, P);
     Flush(Renderer, GL_POINTS, Color);
+}
+
+// Three circles around the centre, one in each coordinate plane.
+internal inline void
+DrawSphere(renderer *Renderer, sphere Sphere, color Color)
+{
+    u32 Sides = 48;
+    for(u32 Plane = 0; Plane < 3; ++Plane)
+    {
+        for(u32 Side = 0; Side < Sides; ++Side)
+        {
+            f64 Angle = 2.0 * PI * Side / Sides;
+            f64 U = Sphere.Radius * cos(Angle);
+            f64 V = Sphere.Radius * sin(Angle);
+
+            v3 Offset = {U, V, 0.0};
+            if(Plane == 1) {Offset = {U, 0.0, V};}
+            if(Plane == 2) {Offset = {0.0, U, V};}
+
+            PushVertex(Renderer, Sphere.Center + Offset);
+        }
+        Flush(Renderer, GL_LINE_LOOP, Color);
+    }
 }

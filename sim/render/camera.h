@@ -24,3 +24,13 @@ struct orbit
     f64 Distance;
     v3 Target;
 };
+
+// The direction from the target to the camera.
+inline v3
+OrbitDirection(orbit *Orbit)
+{
+    v3 Result = {cos(Orbit->Pitch) * sin(Orbit->Yaw),
+                 sin(Orbit->Pitch),
+                 cos(Orbit->Pitch) * cos(Orbit->Yaw)};
+    return Result;
+}

@@ -5,29 +5,6 @@
 #include "core/scenes/game.h"
 #include "sim/render/lines.cpp"
 
-// Three circles around the centre, one in each coordinate plane.
-internal void
-DrawSphere(renderer *Renderer, sphere Sphere, color Color)
-{
-    u32 Sides = 48;
-    for(u32 Plane = 0; Plane < 3; ++Plane)
-    {
-        for(u32 Side = 0; Side < Sides; ++Side)
-        {
-            f64 Angle = 2.0 * PI * Side / Sides;
-            f64 U = Sphere.Radius * cos(Angle);
-            f64 V = Sphere.Radius * sin(Angle);
-
-            v3 Offset = {U, V, 0.0};
-            if(Plane == 1) {Offset = {U, 0.0, V};}
-            if(Plane == 2) {Offset = {0.0, U, V};}
-
-            PushVertex(Renderer, Sphere.Center + Offset);
-        }
-        Flush(Renderer, GL_LINE_LOOP, Color);
-    }
-}
-
 internal void
 DrawGame(renderer *Renderer, game_state *State, viewport View, arena *FrameArena)
 {
