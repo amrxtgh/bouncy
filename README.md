@@ -14,8 +14,8 @@ ponytail), and blue is what the bones bump into.
 
 ## Try it
 
-You need a C++ compiler (the Makefile passes `-std=c++23`), `make`, `pkg-config`, SDL3 (3.4 or
-newer) and Assimp. On Arch:
+You need `g++` (the code is plain C++11), `make`, `pkg-config`, SDL3 (3.4 or newer) and Assimp.
+On Arch:
 
 ```sh
 sudo pacman -S base-devel sdl3 assimp
@@ -27,6 +27,10 @@ make character
 The first run downloads an anime character (11 MB). Grab it with the mouse, shake it, let go.
 Press `4` to make it turn, `V` to see the bones and `P` to switch the physics off and on. The
 other keys are listed on screen.
+
+Building everything, tests included, takes about a second on an 8-thread machine. That is an
+unoptimized build, which is still plenty fast to run. Add `RELEASE=1` to any `make` command for
+an optimized one.
 
 So far it has only been built and run on Arch Linux.
 

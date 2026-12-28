@@ -1,7 +1,7 @@
 # Architecture
 
 Bouncy is a set of small real-time physics programs in C-style C++ (compiled with
-`-std=c++23`), using SDL3 and OpenGL 3.3.
+`-std=c++11`), using SDL3 and OpenGL 3.3.
 This file explains how the code is laid out, how to read it for the first time, and how
 the particle sandbox and the character program work.
 
@@ -42,7 +42,7 @@ core/
   collision/   sphere.h, box.h, bodies.h, capsule.h
   animation/   skeleton.h (bones and poses), motion.h (idle, hop, turn),
                constraints.h (bones that follow other bones)
-  assets/      model.h (a loaded model, and skinning), import.h (Assimp), vrm.h
+  assets/      model.h (a loaded model, and skinning), import.h/.cpp (Assimp), vrm.h
   scenes/      the state and rules of each program:
                game.h, lab.h, sandbox.h, character.h
 sim/
@@ -137,7 +137,11 @@ The style is C-like C++: plain structs and free functions.
 - Memory is fixed-size arrays or an **arena**: one block you push onto and clear all at
   once. There is no `new` or `delete`.
 - Each program is a **unity build**: the entry point `#include`s the `.cpp` files, so one
-  compiler run sees the whole program.
+  compiler run sees the whole program. The one exception is `core/assets/import.cpp`:
+  Assimp's headers are slower to read than all of our code, so it is compiled on its own.
+- Builds are meant to be instant. `make` does not optimize; `make RELEASE=1 ...` does, into
+  `build/release`. Avoid `<iostream>` and other big headers, and stay within C++11, because
+  newer standards make even `<math.h>` several times bigger.
 - `P` is a position, `dP` a velocity, `ddP` an acceleration.
 - `internal` means `static` (private to the program). Because it is a macro, include
   library headers **before** `core/utils/types.h`, or they will fail to compile.
@@ -251,7 +255,7 @@ programs build without it.
 3. `core/physics/jiggle.h`: the physics. Start at `StepJoint`.
 4. `core/scenes/character.h`: `StepCharacter`, which puts the steps in order.
 5. `sim/character/draw.cpp`, then `sim/render/skinned.cpp`: the same skinning on the graphics card.
-6. `core/animation/constraints.h`, `core/assets/import.h` and `vrm.h`, when you need them.
+6. `core/animation/constraints.h`, `core/assets/import.cpp` and `vrm.h`, when you need them.
 
 ### From file to screen
 
@@ -322,7 +326,7 @@ The chain in the panel is yellow, and colliders are blue.
 ## 6. Checking your work
 
 ```sh
-make -j all build/rotation_lab build/particle_sandbox build/character   # all four, without warnings
+make all build/rotation_lab build/particle_sandbox build/character   # all four, without warnings
 make test
 ```
 

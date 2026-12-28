@@ -1,6 +1,6 @@
 # Bouncy: jiggle physics notes
 
-Real-time jiggle physics (hair, tails, chest, skirts) on a rigged character. C-style C++ (compiled with `-std=c++23`), SDL3 + glad, OpenGL 3.3 core.
+Real-time jiggle physics (hair, tails, chest, skirts) on a rigged character. C-style C++ (compiled with `-std=c++11`), SDL3 + glad, OpenGL 3.3 core.
 
 Order: physics on primitives first, skinning second. A jiggle bug on a mesh is hard to see. A bug on a dot is obvious.
 
@@ -16,10 +16,11 @@ Folder layout and how to read the code: see `ARCHITECTURE.md`.
 
 Build and run:
 
-- Build the game: `make -j`, then run `./build/bouncy` (or just `make run`).
+- Build the game: `make` (it uses all cores), then run `./build/bouncy` (or just `make run`).
 - Load a rigged character: `make character`, or `make character MODEL=path/to/model.vrm`. Needs Assimp (`sudo pacman -S assimp`).
 - Build and run the tests: `make test`.
 - Run one test: `make build/test_mat3 && ./build/test_mat3`.
+- Optimized build: add `RELEASE=1`, as in `make RELEASE=1 character`. It goes into `build/release`.
 - Clean: `make clean`.
 
 Rules:
@@ -59,7 +60,7 @@ Notes:
 
 Run with `make run`. The mouse moves the anchor, keys 1-4 pick the milestone, Up/Down change damping, R resets, H hides the math, -/= resize its text, Esc quits. The rotation lab is now `make lab`.
 
-Code style is C-like C++: plain structs and free functions, fixed-size arrays and arenas, no classes, STL containers or exceptions, and each program is a unity build. Include library headers before `core/utils/types.h`, because its `internal` macro breaks them.
+Code style is C-like C++: plain structs and free functions, fixed-size arrays and arenas, no classes, STL containers or exceptions, and each program is a unity build (plus the Assimp importer). Include library headers before `core/utils/types.h`, because its `internal` macro breaks them.
 
 ## Phase 2: assets and skinning (done)
 
@@ -71,7 +72,7 @@ Code style is C-like C++: plain structs and free functions, fixed-size arrays an
 
 As built:
 
-- `core/assets/import.h` (Assimp), `model.h` (plain data), `core/animation/skeleton.h`. Every node of the file becomes a bone, parents first.
+- `core/assets/import.cpp` (Assimp, compiled on its own), `model.h` (plain data), `core/animation/skeleton.h`. Every node of the file becomes a bone, parents first.
 - `sim/render/skinned.cpp` does the skinning. The bone matrices are in a uniform buffer, one set per mesh, because plain uniforms only promise room for 64 of them.
 - `core/animation/constraints.h` reads `VRMC_node_constraint`. Not in the original plan, but sleeves and twist bones stay behind in the T-pose without it.
 - The idle pose and the other motions are computed in `core/animation/motion.h`. VRM files hold no clips.
