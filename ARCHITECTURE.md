@@ -1,7 +1,7 @@
 # Architecture
 
-Bouncy is a set of small real-time physics programs in C-style C++ (Handmade Hero style,
-compiled with `-std=c++23`), using SDL3 and OpenGL 3.3.
+Bouncy is a set of small real-time physics programs in C-style C++ (compiled with
+`-std=c++23`), using SDL3 and OpenGL 3.3.
 This file explains how the code is laid out, how to read it for the first time, and how
 the particle sandbox and the character program work.
 
@@ -130,7 +130,7 @@ meant to be used.
 
 ### How the code is written
 
-The style is "Handmade Hero": plain C-like code.
+The style is C-like C++: plain structs and free functions.
 
 - Data is plain structs. Behaviour is free functions that take a pointer to the struct.
   There are no classes, inheritance, STL containers or exceptions.

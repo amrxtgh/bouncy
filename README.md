@@ -1,8 +1,8 @@
 # Bouncy
 
 Jiggle physics from scratch: hair, tails, ears and skirts that swing when a character moves.
-Written in C-style C++ (Handmade Hero style: plain structs, free functions, arenas and unity
-builds) with SDL3 and OpenGL, without a game engine or a physics library.
+Written in C-style C++ (plain structs, free functions, arenas and unity builds) with SDL3
+and OpenGL, without a game engine or a physics library.
 
 ![A fox hopping, turning and being dragged around, next to the bones that move it](docs/media/character.gif)
 

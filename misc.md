@@ -1,6 +1,6 @@
 # Bouncy: jiggle physics notes
 
-Real-time jiggle physics (hair, tails, chest, skirts) on a rigged character. C-style C++ (Handmade Hero style, compiled with `-std=c++23`), SDL3 + glad, OpenGL 3.3 core.
+Real-time jiggle physics (hair, tails, chest, skirts) on a rigged character. C-style C++ (compiled with `-std=c++23`), SDL3 + glad, OpenGL 3.3 core.
 
 Order: physics on primitives first, skinning second. A jiggle bug on a mesh is hard to see. A bug on a dot is obvious.
 
@@ -59,7 +59,7 @@ Notes:
 
 Run with `make run`. The mouse moves the anchor, keys 1-4 pick the milestone, Up/Down change damping, R resets, H hides the math, -/= resize its text, Esc quits. The rotation lab is now `make lab`.
 
-Code style is Handmade Hero: plain structs and free functions, fixed-size arrays and arenas, no classes, STL containers or exceptions, and each program is a unity build. Include library headers before `core/utils/types.h`, because its `internal` macro breaks them.
+Code style is C-like C++: plain structs and free functions, fixed-size arrays and arenas, no classes, STL containers or exceptions, and each program is a unity build. Include library headers before `core/utils/types.h`, because its `internal` macro breaks them.
 
 ## Phase 2: assets and skinning (done)
 
