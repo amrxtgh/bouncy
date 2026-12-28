@@ -17,6 +17,7 @@ Folder layout and how to read the code: see `ARCHITECTURE.md`.
 Build and run:
 
 - Build the game: `make -j`, then run `./build/bouncy` (or just `make run`).
+- Load a rigged character: `make character`, or `make character MODEL=path/to/model.vrm`. Needs Assimp (`sudo pacman -S assimp`).
 - Build and run the tests: `make test`.
 - Run one test: `make build/test_mat3 && ./build/test_mat3`.
 - Clean: `make clean`.
@@ -60,7 +61,7 @@ Run with `make run`. The mouse moves the anchor, keys 1-4 pick the milestone, Up
 
 Code style is Handmade Hero: plain structs and free functions, fixed-size arrays and arenas, no classes, STL containers or exceptions, and each program is a unity build. Include library headers before `core/utils/types.h`, because its `internal` macro breaks them.
 
-## Phase 2: assets and skinning
+## Phase 2: assets and skinning (done)
 
 - Assimp: import models into plain data structures in `core/`, with no GL.
 - Mesh data: vertices, UVs, normals, bone indices, skin weights.
@@ -68,7 +69,15 @@ Code style is Handmade Hero: plain structs and free functions, fixed-size arrays
 - `sim/`: upload the mesh to the GPU and run linear blend skinning in the vertex shader. Pass bone matrices as uniforms. Each vertex has bone indices and weights.
 - Milestone: rest/idle pose skinned correctly. This is the hardest part, harder than the physics, so get it right before adding dynamics.
 
-## Phase 3: physics on bones
+As built:
+
+- `core/assets/import.h` (Assimp), `model.h` (plain data), `core/animation/skeleton.h`. Every node of the file becomes a bone, parents first.
+- `sim/render/skinned.cpp` does the skinning. The bone matrices are in a uniform buffer, one set per mesh, because plain uniforms only promise room for 64 of them.
+- `core/animation/constraints.h` reads `VRMC_node_constraint`. Not in the original plan, but sleeves and twist bones stay behind in the T-pose without it.
+- The idle pose and the other motions are computed in `core/animation/motion.h`. VRM files hold no clips.
+- The default model is an official VRM sample by pixiv Inc., downloaded by `make character`. `tools/make_demo_model.cpp` generates a second one for the tests, so they need no download.
+
+## Phase 3: physics on bones (done)
 
 - The physics lives in `core/` and works on bone transforms.
 - Per-bone jiggle, one of two approaches:
@@ -79,7 +88,16 @@ Code style is Handmade Hero: plain structs and free functions, fixed-size arrays
 - Integration: semi-implicit Euler or Verlet.
 - Output: `core/` returns the simulated bone transforms. `sim/` applies them as an offset on top of the animated pose before skinning, not as a replacement.
 
+As built (`core/physics/jiggle.h`):
+
+- The Verlet approach. Each joint's tip is a particle at a fixed distance from the joint. One pass from parent to child is enough, because a parent never moves for its child, so the lengths are exact.
+- The spring is a constant pull along the animated direction, as in VRM. `k * (target - p)` overshoots on short bones.
+- The same numbers as the reference algorithm in the VRM specification; `tests/test_jiggle.cpp` compares the two.
+- Colliders are spheres and capsules, attached to the animated pose.
+
 ## Tuning
+
+All four can be changed while running (Tab, `[`, `]`). They apply on top of the values in the file.
 
 - Stiffness and damping.
 - Max angle/displacement clamp, so bones don't fly off.
@@ -89,4 +107,6 @@ Code style is Handmade Hero: plain structs and free functions, fixed-size arrays
 ## Notes
 
 - Chest, hair, and skirts all use the same chain code.
-- VRM (glTF-based anime format): VRM 1.0 stores spring-bone parameters (`stiffness`, `gravityPower`, `dragForce`, `hitRadius`) in the `VRMC_springBone` extension. Read those instead of guessing. Assimp may skip the extension, so parse the JSON yourself.
+- VRM (glTF-based anime format): VRM 1.0 stores spring-bone parameters (`stiffness`, `gravityPower`, `dragForce`, `hitRadius`) in the `VRMC_springBone` extension. Read those instead of guessing. Assimp skips the extension, so `core/assets/vrm.h` parses the JSON.
+- VRM gives its forces per frame. They are read as 60 frames per second and stored per second.
+- VRM 0.x files load, but nothing jiggles: they store their springs in another place (`VRM.secondaryAnimation`).

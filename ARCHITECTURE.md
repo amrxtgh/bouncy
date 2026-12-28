@@ -2,7 +2,7 @@
 
 Bouncy is a set of small real-time physics programs in C++23, using SDL3 and OpenGL 3.3.
 This file explains how the code is laid out, how to read it for the first time, and how
-the particle sandbox works.
+the particle sandbox and the character program work.
 
 `misc.md` holds the long-term plan (jiggle physics on a rigged character).
 
@@ -11,11 +11,12 @@ the particle sandbox works.
 | Physics on primitives (spring, chain, sphere) | `main.cpp` | `make run` | built |
 | Rotation lab (matrix vs quaternion) | `lab_main.cpp` | `make lab` | built |
 | Particle sandbox | `sandbox_main.cpp` | `make sandbox` | built |
+| Character with jiggle bones | `character_main.cpp` | `make character` | built, needs Assimp |
 
 ## 1. The one rule
 
 ```
-main.cpp / lab_main.cpp / sandbox_main.cpp  ──>  sim/  ──>  core/
+main.cpp / lab_main.cpp / sandbox_main.cpp / character_main.cpp  ──>  sim/  ──>  core/
 ```
 
 - `core/` is the simulation: math, physics, collision and the state of each program. It
@@ -31,22 +32,30 @@ color, the code belongs in `sim/`.
 
 ```
 core/
-  utils/       types.h (number types, small helpers), arena.h, random.h,
+  utils/       types.h (number types, small helpers), arena.h, random.h, file.h, json.h,
                timestep.h (how many fixed steps a frame is worth)
-  math/        vec3.h, mat3.h, mat4.h, quat.h; math.h includes all four
+  math/        vec3.h, mat3.h, mat4.h, quat.h, transform.h; math.h includes all five
   physics/     spring.h, particle.h (Verlet), chain.h,
-               body.h, forces.h, integrator.h (sandbox particles)
-  collision/   sphere.h, box.h, bodies.h
+               body.h, forces.h, integrator.h (sandbox particles),
+               jiggle.h (jiggle bones)
+  collision/   sphere.h, box.h, bodies.h, capsule.h
+  animation/   skeleton.h (bones and poses), motion.h (idle, hop, turn),
+               constraints.h (bones that follow other bones)
+  assets/      model.h (a loaded model, and skinning), import.h (Assimp), vrm.h
   scenes/      the state and rules of each program:
-               game.h, lab.h, sandbox.h
+               game.h, lab.h, sandbox.h, character.h
 sim/
   platform/    window.cpp (window, GL context, events, timer), input.h (keys, mouse)
   render/      lines.cpp, text.cpp, gl.h (colors, shaders), viewport.h,
-               camera.h, shapes.h (line lists: cube, grid, arrow)
-  common/      hud_controls.cpp (H, -, = in every program)
+               camera.h, shapes.h (line lists: cube, grid, arrow),
+               skinned.cpp (meshes that follow bones)
+  common/      hud_controls.cpp (H, -, = in every program), orbit_controls.cpp
   game/        controls.cpp, draw.cpp, panel.cpp
   lab/         controls.cpp, draw.cpp, panel.cpp
   sandbox/     controls.cpp, draw.cpp, panel.cpp, view.h (selection, arrows, trails)
+  character/   controls.cpp, draw.cpp, panel.cpp, view.h (selection, camera)
+tools/         make_demo_model.cpp writes build/demo.vrm
+models/        downloaded models, not in git
 tests/         one program per test_<topic>.cpp; check.h has shared helpers
 glad-build/    generated OpenGL loader; you never need to edit or read it
 ```
@@ -67,6 +76,7 @@ Each program's folder in `sim/` has the same three jobs:
 make run     # keys 1-4 pick a demo, move the mouse, Up/Down damping, H hides the math
 make lab     # X/Y/Z rotate, M/Q switch representation, Space spins
 make sandbox # particles; the keys are listed on screen
+make character # a rigged character; drag it with the mouse
 make test    # should print "passed" for every test
 ```
 
@@ -213,12 +223,107 @@ the floor's push is not one of the forces.
 - Collisions check every pair, which is fine for 256 bodies but would not be for many more.
 - In a tall stack, particles can overlap slightly, because each pair is resolved once per step.
 
-## 5. Checking your work
+## 5. Character
+
+A rigged model with bones that swing. `make character` opens an anime character with long
+hair. The first run downloads it (11 MB) to `models/`, which git ignores.
 
 ```sh
-make -j all build/rotation_lab build/particle_sandbox   # all three, without warnings
+make character                          # long hair, a loose shirt
+make character MODEL=models/seed-san.vrm # downloaded too: short hair, a cable, a robot arm
+make character MODEL=build/demo.vrm     # a small generated fox: hair, ears, tail, skirt, belly
+make character MODEL=path/to/model.vrm  # your own
+```
+
+Both are official VRM samples under the VRM Public License 1.0 (https://vrm.dev/licenses/1.0/).
+The first is `VRM1_Constraint_Twist_Sample`, (c) 2022 pixiv Inc., and needs no credit.
+Seed-san is by VirtualCast, Inc., which must be credited wherever the model is shown.
+
+Assimp reads the file, so glTF, FBX and others open too, but only VRM 1.0 files say what
+should jiggle. Assimp is the only extra dependency (`sudo pacman -S assimp`), and the other
+programs build without it.
+
+### Reading order
+
+1. `core/animation/skeleton.h`: bones, poses, and how a pose becomes one matrix per bone.
+2. `core/assets/model.h`: what a mesh is, and skinning in ten lines (`SkinPoint`).
+3. `core/physics/jiggle.h`: the physics. Start at `StepJoint`.
+4. `core/scenes/character.h`: `StepCharacter`, which puts the steps in order.
+5. `sim/character/draw.cpp`, then `sim/render/skinned.cpp`: the same skinning on the graphics card.
+6. `core/animation/constraints.h`, `core/assets/import.h` and `vrm.h`, when you need them.
+
+### From file to screen
+
+```
+once:        ImportModel     Assimp's data becomes a model; the VRM parts are read from the JSON
+each step:   AnimatePose     the motion bends the rest pose
+             ApplyConstraints  sleeves and twist bones follow the arms
+             StepJiggle      gives one extra rotation (offset) per bone
+each frame:  ApplyOffsets    animated pose + offsets
+             DrawSkinned     vertices follow up to four bones each
+```
+
+The physics never changes the animated pose. `P` turns it off, and the offsets become zero.
+
+### One joint (`StepJoint`)
+
+A joint is a bone. Its tip is a Verlet particle, the same one as in the chain of `make run`.
+
+1. The animated pose says where the tip should be.
+2. The tip moves: what is left of its speed, plus a pull toward that direction, plus gravity.
+3. Colliders push it out, the angle is limited, and it goes back to its distance from the joint.
+4. The bone turns to point at the tip.
+
+Bones are visited from parent to child, so each joint starts where the one before it ended.
+That is why the chain never stretches and needs no repeated passes, unlike `chain.h`, where
+a child can also pull its parent.
+
+### Tuning
+
+These work on top of the numbers in the file:
+
+| Row | Default | What it does |
+|---|---|---|
+| stiffness | x 1.0 | how hard the bones are pulled back to the animated pose |
+| damping | x 1.0 | how fast they lose speed; more looks heavier and calmer |
+| max angle | 60 deg | how far each joint may bend away from the animated pose |
+| inherit | 0.0 | how much a chain turns along with its parent instead of lagging behind |
+
+With x 1.0, x 1.0, 180 and 0.0, the motion is that of the algorithm in the VRM specification.
+
+### Controls
+
+| Key | Action |
+|---|---|
+| Drag with the mouse | pull the character; let go and it springs back |
+| 1 / 2 / 3 / 4 | rest pose, idle, hop, turn |
+| P | physics on or off |
+| V | mesh, mesh and bones, only bones |
+| Tab, `[` / `]` | pick a tuning row, change it |
+| D | default tuning |
+| `,` / `.` | previous or next chain in the panel |
+| Space, N | pause or resume, single step while paused |
+| R | restart the motion, keep the tuning |
+| Arrow keys, Z / X | orbit, move closer or further |
+| H, `-`, `=` | panel and text size |
+
+In the bone view, green is where the animation wants a jiggle bone and white is where it is.
+The chain in the panel is yellow, and colliders are blue.
+
+### Limits
+
+- VRM 0.x files open, but do not jiggle and stay in their rest pose.
+- Clips in glTF or FBX files are not played, and faces do not move (no morph targets).
+- Textures must be PNG or BMP. With JPEG, the plain color of the material shows.
+- Colliders follow the animation, not other jiggle bones, and chains do not touch each other.
+- At most 512 bones, 256 of them in one mesh. A bigger model gives a message instead of opening.
+
+## 6. Checking your work
+
+```sh
+make -j all build/rotation_lab build/particle_sandbox build/character   # all four, without warnings
 make test
 ```
 
-Tests cover `core/` and the parts of `sim/` that need no window (controls, camera,
+`test_character` needs Assimp and is skipped without it. Tests cover `core/` and the parts of `sim/` that need no window (controls, camera,
 shapes). Anything that draws has to be checked by running the program and looking at it.
